@@ -45,12 +45,14 @@ jobs:
           echo "Hostinger build validated"
 
       - name: Validate Hostinger SSH Secrets
+        id: hostinger_cfg
         shell: bash
         env:
           HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
           HOSTINGER_SSH_USERNAME: ${{ secrets.HOSTINGER_SSH_USERNAME }}
           HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
           HOSTINGER_SSH_PASSWORD: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
+          HOSTINGER_REMOTE_PATH: ${{ secrets.HOSTINGER_REMOTE_PATH }}
         run: |
           set -euo pipefail
           : "${HOSTINGER_SSH_HOST:?Add HOSTINGER_SSH_HOST in GitHub repository Actions secrets}"
@@ -59,7 +61,12 @@ jobs:
             echo "ERROR: Add HOSTINGER_SSH_PRIVATE_KEY (or HOSTINGER_SSH_PASSWORD) in GitHub repository Actions secrets"
             exit 1
           fi
-          echo "Hostinger SSH secrets verified for user ${HOSTINGER_SSH_USERNAME}"
+          TARGET_PATH="${HOSTINGER_REMOTE_PATH:-}"
+          if [ -z "$TARGET_PATH" ] || [ "$TARGET_PATH" = "public_html" ] || [ "$TARGET_PATH" = "/public_html" ]; then
+            TARGET_PATH="domains/mitscloud.in/public_html"
+          fi
+          echo "remote_path=$TARGET_PATH" >> "$GITHUB_OUTPUT"
+          echo "Hostinger SSH secrets verified for user ${HOSTINGER_SSH_USERNAME} (target: ${TARGET_PATH})"
 
       - name: Deploy to Hostinger
         uses: appleboy/scp-action@v1
@@ -72,7 +79,7 @@ jobs:
           port: ${{ secrets.HOSTINGER_SSH_PORT || 65002 }}
           timeout: 120s
           source: "dist/*,dist/.htaccess"
-          target: ${{ secrets.HOSTINGER_REMOTE_PATH || 'public_html' }}
+          target: ${{ steps.hostinger_cfg.outputs.remote_path }}
           strip_components: 1
           overwrite: true
           rm: false
