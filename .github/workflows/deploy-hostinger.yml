@@ -44,6 +44,23 @@ jobs:
           test -f dist/.htaccess
           echo "Hostinger build validated"
 
+      - name: Validate Hostinger SSH Secrets
+        shell: bash
+        env:
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USERNAME: ${{ secrets.HOSTINGER_SSH_USERNAME }}
+          HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_SSH_PASSWORD: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${HOSTINGER_SSH_HOST:?Add HOSTINGER_SSH_HOST in GitHub repository Actions secrets}"
+          : "${HOSTINGER_SSH_USERNAME:?Add HOSTINGER_SSH_USERNAME in GitHub repository Actions secrets}"
+          if [ -z "${HOSTINGER_SSH_PRIVATE_KEY:-}" ] && [ -z "${HOSTINGER_SSH_PASSWORD:-}" ]; then
+            echo "ERROR: Add HOSTINGER_SSH_PRIVATE_KEY (or HOSTINGER_SSH_PASSWORD) in GitHub repository Actions secrets"
+            exit 1
+          fi
+          echo "Hostinger SSH secrets verified for user ${HOSTINGER_SSH_USERNAME}"
+
       - name: Deploy to Hostinger
         uses: appleboy/scp-action@v1
         with:
