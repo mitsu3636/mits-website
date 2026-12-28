@@ -54,15 +54,20 @@ jobs:
           keep_files: false
 
       - name: Configure SSH
+        id: cpanel_ssh
         shell: bash
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
         run: |
           set -euo pipefail
-          : "${CPANEL_HOST:?Add CPANEL_HOST in GitHub repository Actions secrets}"
-          : "${CPANEL_SSH_KEY:?Add CPANEL_SSH_KEY in GitHub repository Actions secrets}"
+          if [ -z "${CPANEL_HOST:-}" ] || [ -z "${CPANEL_SSH_KEY:-}" ] || [ -z "${CPANEL_USER:-}" ]; then
+            echo "cPanel secrets (CPANEL_HOST / CPANEL_USER / CPANEL_SSH_KEY) not configured; skipping cPanel SSH deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           CPANEL_PORT="${CPANEL_PORT:-22}"
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -72,9 +77,11 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
           ssh-keyscan -p "$CPANEL_PORT" -H "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           chmod 600 ~/.ssh/known_hosts
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "SSH host key collected for $CPANEL_HOST:$CPANEL_PORT"
 
       - name: Test cPanel SSH connection
+        if: steps.cpanel_ssh.outputs.ready == 'true'
         shell: bash
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
@@ -83,7 +90,6 @@ jobs:
         run: |
           set -euo pipefail
           CPANEL_PORT="${CPANEL_PORT:-22}"
-          : "${CPANEL_USER:?Add CPANEL_USER in GitHub repository Actions secrets}"
           ssh -i ~/.ssh/cpanel_deploy_key \
             -p "$CPANEL_PORT" \
             -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
@@ -92,6 +98,7 @@ jobs:
             'printf "SSH_CONNECTION_OK user=%s host=%s\n" "$(id -un)" "$(hostname)"'
 
       - name: Deploy validated build to cPanel
+        if: steps.cpanel_ssh.outputs.ready == 'true'
         shell: bash
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}

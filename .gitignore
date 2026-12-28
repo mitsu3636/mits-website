@@ -25,6 +25,9 @@ dist-ssr
 college main video.mp4
 
 # Local environment secrets (never commit real API keys)
+.env
+.env.*
+!.env.example
 .env.*.local
 public/data/faculty-profiles.json
 

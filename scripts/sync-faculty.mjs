@@ -17,8 +17,18 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const OUTPUT_FILE = path.join(ROOT_DIR, "public", "data", "faculty-profiles.json");
 const FACULTY_API_URL = "https://engageai.mits.ac.in/mitsfaculty/api/v1/faculty/public-profiles";
 
+function readEnvKeyFromFile() {
+  for (const name of [".env.local", ".env"]) {
+    const filePath = path.join(ROOT_DIR, name);
+    if (!fs.existsSync(filePath)) continue;
+    const match = fs.readFileSync(filePath, "utf8").match(/^\s*FACULTY_API_KEY\s*=\s*(.+?)\s*$/m);
+    if (match?.[1]) return match[1].replace(/^["']|["']$/g, "");
+  }
+  return "";
+}
+
 async function syncFaculty() {
-  const apiKey = process.env.FACULTY_API_KEY;
+  const apiKey = process.env.FACULTY_API_KEY || readEnvKeyFromFile();
   if (!apiKey) {
     console.log("[sync-faculty] FACULTY_API_KEY not set in environment; skipping build-time faculty sync.");
     return;
