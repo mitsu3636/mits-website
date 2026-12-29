@@ -262,8 +262,9 @@ const HeroSection = () => {
       ref={sectionRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full overflow-hidden hero-section bg-slate-950"
+      className="relative w-full overflow-hidden bg-slate-950"
     >
+      <div className="relative mx-auto overflow-hidden hero-section bg-slate-950">
       {/* Backgrounds */}
       {slides.map((s, i) => (
         <motion.div
@@ -298,16 +299,18 @@ const HeroSection = () => {
             <motion.img
               src={s.image}
               alt={s.eyebrow || s.title || s.id}
-              className="w-full h-full object-cover"
+              width={1600}
+              height={605}
+              className="w-full h-full object-contain"
               style={{
-                objectFit: "cover",
+                objectFit: "contain",
                 objectPosition: "center center",
               }}
               initial={false}
               animate={{
-                scale: s.id === "campus-welcome" ? (i === current ? 1.02 : 1) : 1,
+                scale: 1,
               }}
-              transition={{ duration: 6, ease: "easeOut" }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
             />
           )}
           {s.overlay ? (
@@ -515,6 +518,7 @@ const HeroSection = () => {
       >
         <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
       </button>
+      </div>
     </section>
   );
 };
