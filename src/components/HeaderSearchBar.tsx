@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { Search, Sparkles } from "lucide-react";
-import { GlobalSearchModal } from "./GlobalSearchModal";
+
+const LazyGlobalSearchModal = lazy(() =>
+  import("./GlobalSearchModal").then((m) => ({ default: m.GlobalSearchModal }))
+);
 
 interface HeaderSearchBarProps {
   variant?: "topbar" | "navbar" | "mobile";
@@ -12,7 +15,13 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasLoadedModal, setHasLoadedModal] = useState(false);
   const [isMac, setIsMac] = useState(false);
+
+  const openSearch = () => {
+    setHasLoadedModal(true);
+    setIsOpen(true);
+  };
 
   useEffect(() => {
     setIsMac(navigator.platform.toUpperCase().indexOf("MAC") >= 0);
@@ -21,12 +30,14 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
       // Toggle search on Ctrl+K, Cmd+K or pressing '/' when not typing in an input
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setHasLoadedModal(true);
         setIsOpen((prev) => !prev);
       } else if (
         e.key === "/" &&
         !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement as HTMLElement)?.tagName)
       ) {
         e.preventDefault();
+        setHasLoadedModal(true);
         setIsOpen(true);
       }
     };
@@ -35,13 +46,19 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
+  const modal = hasLoadedModal ? (
+    <Suspense fallback={null}>
+      <LazyGlobalSearchModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+    </Suspense>
+  ) : null;
+
   if (variant === "topbar") {
     return (
       <>
         <div className={`relative flex items-center ${className}`}>
           <button
             type="button"
-            onClick={() => setIsOpen(true)}
+            onClick={openSearch}
             aria-label="Search MITS website"
             className="group flex items-center gap-2 px-3 py-1 text-xs font-medium text-primary-foreground/90 bg-white/10 hover:bg-white/20 border border-white/20 hover:border-white/30 rounded-full transition-all duration-200 shadow-xs cursor-pointer"
           >
@@ -56,7 +73,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
           </button>
         </div>
 
-        <GlobalSearchModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        {modal}
       </>
     );
   }
@@ -66,7 +83,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
       <>
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={openSearch}
           aria-label="Search website"
           className={`flex items-center justify-center p-2 rounded-full text-secondary hover:text-primary hover:bg-primary/5 border border-transparent hover:border-border transition-all duration-200 ${className}`}
           title={`Search (${isMac ? "⌘K" : "Ctrl+K"})`}
@@ -74,7 +91,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
           <Search className="w-4 h-4" />
         </button>
 
-        <GlobalSearchModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        {modal}
       </>
     );
   }
@@ -85,7 +102,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
       <div className={`w-full ${className}`}>
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={openSearch}
           className="w-full flex items-center justify-between px-3.5 py-2.5 bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 rounded-xl text-sm text-slate-600 font-medium transition-all"
         >
           <div className="flex items-center gap-2.5">
@@ -96,7 +113,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         </button>
       </div>
 
-      <GlobalSearchModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      {modal}
     </>
   );
 };

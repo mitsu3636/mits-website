@@ -100,7 +100,10 @@ const HomeEventCard = ({
           <img
             src={imageSrc}
             alt={item.title}
+            width={400}
+            height={210}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110"
             onError={() => setImageFailed(true)}
           />

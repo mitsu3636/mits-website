@@ -205,11 +205,14 @@ const Header = () => {
             onMouseEnter={handleCloseImmediate}
           >
             <img
-              src="https://mits.edu/mits-official-logo.png"
+              src={`${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/assets/mits-official-logo.webp`}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = "https://mits.edu/mits-logo.png";
               }}
               alt="MITS Madanapalle official logo"
+              width={675}
+              height={133}
+              decoding="async"
               className="h-9 min-[400px]:h-11 sm:h-14 md:h-16 lg:h-[76px] w-auto max-w-[170px] min-[360px]:max-w-[200px] min-[400px]:max-w-[250px] sm:max-w-[330px] md:max-w-[390px] object-contain shrink"
             />
             <span className="sr-only">MITS Madanapalle Home</span>

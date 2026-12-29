@@ -16,28 +16,33 @@ export const AdmissionModal = () => {
     const isDismissed = sessionStorage.getItem("mits_admission_modal_dismissed");
     if (isDismissed) return;
 
-    // Immediately preload image in background
-    const preloader = new Image();
-    preloader.src = `${BASE}global-rank.jpg`;
-    preloader.onload = () => {
-      setIsLoaded(true);
-    };
-    preloader.onerror = () => {
-      // Try relative root fallback immediately
-      const fb = new Image();
-      fb.src = "/global-rank.jpg";
-      fb.onload = () => {
-        setImgSrc("/global-rank.jpg");
+    // Defer modal preload slightly so Hero LCP image gets full initial bandwidth
+    const preloadTimer = setTimeout(() => {
+      const preloader = new Image();
+      preloader.decoding = "async";
+      preloader.src = `${BASE}global-rank.jpg`;
+      preloader.onload = () => {
         setIsLoaded(true);
       };
-    };
+      preloader.onerror = () => {
+        const fb = new Image();
+        fb.decoding = "async";
+        fb.src = "/global-rank.jpg";
+        fb.onload = () => {
+          setImgSrc("/global-rank.jpg");
+          setIsLoaded(true);
+        };
+      };
+    }, 1200);
 
-    // Fast opening: 300ms so user is not waiting and it appears smoothly
     const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 300);
+    }, 1400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(preloadTimer);
+      clearTimeout(timer);
+    };
   }, []);
 
   // Close on Escape key
@@ -132,8 +137,8 @@ export const AdmissionModal = () => {
                 alt="MITS Global Rank Band 601-800 - Times Higher Education Interdisciplinary Science Rankings 2027"
                 width={1600}
                 height={972}
-                loading="eager"
-                fetchPriority="high"
+                loading="lazy"
+                fetchPriority="low"
                 decoding="async"
                 onLoad={() => setIsLoaded(true)}
                 onError={handleImageError}

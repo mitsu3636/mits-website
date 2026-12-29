@@ -158,6 +158,10 @@ const AboutSection = () => {
                     <motion.img
                       src={campusImages[activeIndex]}
                       alt={`MITS Campus View ${activeIndex + 1}`}
+                      width={1920}
+                      height={1080}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover pointer-events-none"
                       draggable={false}
                       whileHover={{ scale: 1.04 }}

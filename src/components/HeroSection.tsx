@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ChevronDown, Play, Pause } from "lucide-react";
 const BASE = "https://mits.edu/";
+const LOCAL_BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
 interface Slide {
   id: string;
@@ -19,7 +20,7 @@ interface Slide {
 const slides: Slide[] = [
   {
     id: "campus-welcome",
-    image: `${BASE}Hero-Section/banners/college_image_autonomous2.jpg`,
+    image: `${LOCAL_BASE}/Hero-Section/campus-welcome.webp`,
     overlay: "bg-[linear-gradient(90deg,rgba(7,21,37,0.85)_0%,rgba(7,21,37,0.55)_50%,rgba(7,21,37,0.15)_100%)]",
     eyebrow: "Welcome to Madanapalle Institute of Technology & Science",
     title: "MITS Madanapalle – NAAC A+ Deemed University in Andhra Pradesh",
@@ -241,6 +242,20 @@ const HeroSection = () => {
     return () => clearInterval(t);
   }, [next, current, isVisible, isPlaying, isHovered, isTabVisible]);
 
+  // Preload ONLY the next image slide quietly after initial load so slide transitions feel instant
+  // without downloading 30+ MB of all slides + video at page startup
+  useEffect(() => {
+    const nextIdx = (current + 1) % slides.length;
+    const nextSlide = slides[nextIdx];
+    if (!nextSlide || nextSlide.video) return;
+    const timer = setTimeout(() => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = nextSlide.image;
+    }, current === 0 ? 1800 : 300);
+    return () => clearTimeout(timer);
+  }, [current]);
+
   const handleMouseEnter = () => {
     if (window.matchMedia("(hover: hover)").matches) {
       setIsHovered(true);
@@ -265,59 +280,64 @@ const HeroSection = () => {
       className="relative w-full overflow-hidden bg-slate-950"
     >
       <div className="relative mx-auto overflow-hidden hero-section bg-slate-950">
-      {/* Backgrounds */}
-      {slides.map((s, i) => (
-        <motion.div
-          key={s.id}
-          className="absolute inset-0 bg-slate-950 flex items-center justify-center overflow-hidden"
-          style={{ zIndex: i === current ? 1 : 0 }}
-          initial={false}
-          animate={{ opacity: i === current ? 1 : 0 }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
-        >
-          {s.video ? (
-            <video
-              ref={i === current ? videoRef : undefined}
-              autoPlay
-              loop={false}
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-              style={{
-                objectFit: "cover",
-                objectPosition: "center center",
-                filter: "contrast(1.08) brightness(1.05) saturate(1.1)",
-                transform: "translateZ(0)",
-                backfaceVisibility: "hidden",
-                WebkitBackfaceVisibility: "hidden",
-                width: "100%",
-                height: "100%",
-              }}
-              src={s.video}
-            />
-          ) : (
-            <motion.img
-              src={s.image}
-              alt={s.eyebrow || s.title || s.id}
-              width={1600}
-              height={605}
-              className="w-full h-full object-contain"
-              style={{
-                objectFit: "contain",
-                objectPosition: "center center",
-              }}
-              initial={false}
-              animate={{
-                scale: 1,
-              }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-            />
-          )}
-          {s.overlay ? (
-            <div className={`absolute inset-0 ${s.overlay}`} />
-          ) : null}
-        </motion.div>
-      ))}
+      {/* Active slide only: prevents browser from downloading all 16 external banners + 17.8MB video on initial load */}
+      <AnimatePresence mode="sync" initial={false}>
+        {(() => {
+          const s = slides[current];
+          return (
+            <motion.div
+              key={s.id}
+              className="absolute inset-0 bg-slate-950 flex items-center justify-center overflow-hidden"
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.55, ease: "easeInOut" }}
+            >
+              {s.video ? (
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  loop={false}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  poster={s.image}
+                  className="w-full h-full object-cover"
+                  style={{
+                    objectFit: "cover",
+                    objectPosition: "center center",
+                    filter: "contrast(1.08) brightness(1.05) saturate(1.1)",
+                    transform: "translateZ(0)",
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                    width: "100%",
+                    height: "100%",
+                  }}
+                  src={s.video}
+                />
+              ) : (
+                <img
+                  src={s.image}
+                  alt={s.eyebrow || s.title || s.id}
+                  width={1600}
+                  height={605}
+                  loading="eager"
+                  fetchPriority={current === 0 ? "high" : "auto"}
+                  decoding={current === 0 ? "sync" : "async"}
+                  className="w-full h-full object-contain"
+                  style={{
+                    objectFit: "contain",
+                    objectPosition: "center center",
+                  }}
+                />
+              )}
+              {s.overlay ? (
+                <div className={`absolute inset-0 ${s.overlay}`} />
+              ) : null}
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* Main content overlays */}
       <div className="absolute inset-0 z-10 flex flex-col pointer-events-none">

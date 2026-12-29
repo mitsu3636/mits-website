@@ -107,7 +107,7 @@ const PlacementsSection = () => {
               <div className="recruiter-marquee-track">
                 {[...recruiters, ...recruiters].map((company, index) => (
                   <div key={`${company.name}-${index}`} className="recruiter-logo-card" aria-hidden={index >= recruiters.length}>
-                    <img src={getRecruiterLogoSrc(company.logo)} alt={company.name} className="h-10 w-auto object-contain" loading="lazy" />
+                    <img src={getRecruiterLogoSrc(company.logo)} alt={company.name} width={140} height={40} className="h-10 w-auto object-contain" loading="lazy" decoding="async" />
                   </div>
                 ))}
               </div>

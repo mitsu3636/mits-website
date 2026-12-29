@@ -23,7 +23,15 @@ const Footer = () => {
           <div className="lg:col-span-3">
             <div className="flex items-center gap-3 mb-4">
               <div className="h-14 rounded-md bg-white p-1.5 flex items-center justify-center shadow-md">
-                <img src="https://mits.edu/mits-official-logo.png" alt="MITS Official Logo" className="h-full w-auto object-contain" />
+                <img
+                  src={`${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/assets/mits-official-logo.webp`}
+                  alt="MITS Official Logo"
+                  width={675}
+                  height={133}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-auto object-contain"
+                />
               </div>
             </div>
             <p className="font-body text-white/80 text-sm leading-relaxed">
@@ -167,6 +175,10 @@ const Footer = () => {
                   <img
                     src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg"
                     alt="Google Play Store"
+                    width={135}
+                    height={40}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto hover:opacity-90 transition-opacity"
                   />
                 </a>
@@ -179,6 +191,10 @@ const Footer = () => {
                   <img
                     src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg"
                     alt="Apple App Store"
+                    width={120}
+                    height={40}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto hover:opacity-90 transition-opacity"
                   />
                 </a>

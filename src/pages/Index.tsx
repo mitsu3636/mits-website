@@ -1,18 +1,20 @@
+import { lazy, Suspense } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
-import AboutSection from "@/components/AboutSection";
-import AcademicsSection from "@/components/AcademicsSection";
-import AdmissionHighlight from "@/components/AdmissionHighlight";
-import NewsEventsSection from "@/components/NewsEventsSection";
-import PlacementsSection from "@/components/PlacementsSection";
-import RankingsSection from "@/components/RankingsSection";
-import TestimonialsSection from "@/components/TestimonialsSection";
-import CampusLifeSection from "@/components/CampusLifeSection";
-import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { CORE_SEO_META } from "@/data/seoMetadata";
-import FloatingAutonomousTab from "@/components/FloatingAutonomousTab";
-import AdmissionModal from "@/components/AdmissionModal";
+
+const RankingsSection = lazy(() => import("@/components/RankingsSection"));
+const AboutSection = lazy(() => import("@/components/AboutSection"));
+const AcademicsSection = lazy(() => import("@/components/AcademicsSection"));
+const AdmissionHighlight = lazy(() => import("@/components/AdmissionHighlight"));
+const PlacementsSection = lazy(() => import("@/components/PlacementsSection"));
+const NewsEventsSection = lazy(() => import("@/components/NewsEventsSection"));
+const TestimonialsSection = lazy(() => import("@/components/TestimonialsSection"));
+const CampusLifeSection = lazy(() => import("@/components/CampusLifeSection"));
+const Footer = lazy(() => import("@/components/Footer"));
+const FloatingAutonomousTab = lazy(() => import("@/components/FloatingAutonomousTab"));
+const AdmissionModal = lazy(() => import("@/components/AdmissionModal"));
 
 const orgSchema = {
   "@context": "https://schema.org",
@@ -71,18 +73,22 @@ const Index = () => {
           </div>
           <div className="h-[3px] bg-gradient-to-r from-transparent via-accent to-transparent" />
         </div>
-        <RankingsSection />
-        <AboutSection />
-        <AcademicsSection />
-        <AdmissionHighlight />
-        <PlacementsSection />
-        <NewsEventsSection />
-        <TestimonialsSection />
-        <CampusLifeSection />
+        <Suspense fallback={null}>
+          <RankingsSection />
+          <AboutSection />
+          <AcademicsSection />
+          <AdmissionHighlight />
+          <PlacementsSection />
+          <NewsEventsSection />
+          <TestimonialsSection />
+          <CampusLifeSection />
+        </Suspense>
       </main>
-      <FloatingAutonomousTab />
-      <AdmissionModal />
-      <Footer />
+      <Suspense fallback={null}>
+        <FloatingAutonomousTab />
+        <AdmissionModal />
+        <Footer />
+      </Suspense>
     </div>
   );
 };
