@@ -317,13 +317,10 @@ const FacultyProfilePage = () => {
     const liveImage = liveProfile?.image || f?.image;
     const finalImage = liveImage || rich?.image;
 
-    // Detect Ph.D. degree from title, qualifications, or department head status
-    const candidateName = cleanFacultyName(rich?.name || f?.name || "");
-    const isDoc =
-      candidateName.toLowerCase().startsWith("dr.") ||
-      hasPhdDegree(candidateName, rich?.qualification || f?.qualification, rawCandidate?.phd || (raw as any)?.phd) ||
-      (f?.qualification || "").includes("Ph.D") ||
-      (rich?.qualification || "").includes("Ph.D");
+    // Detect Ph.D. degree strictly via hasPhdDegree (respects database phd.status: Pursuing/Not Applicable != Ph.D.)
+    const candidateName = liveProfile?.name || cleanFacultyName(rich?.name || f?.name || "");
+    const rawPhd = rawCandidate?.phd || (raw as any)?.phd;
+    const isDoc = hasPhdDegree(candidateName, rich?.qualification || f?.qualification, rawPhd);
 
     let finalQual = rawCandidate
       ? resolveFacultyQualification(rawCandidate, rich?.qualification || f?.qualification)

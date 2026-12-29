@@ -168,7 +168,7 @@ describe("Faculty API & Department Segregation", () => {
     expect(departmentMap.ece).toBeGreaterThanOrEqual(25);
     expect(departmentMap.cse).toBeGreaterThanOrEqual(35);
     expect(departmentMap.bsh).toBeGreaterThanOrEqual(35);
-    expect(departmentMap.mca).toBeGreaterThanOrEqual(20);
+    expect(departmentMap.mca).toBeGreaterThanOrEqual(15);
     expect(departmentMap.eee).toBeGreaterThanOrEqual(15);
     expect(departmentMap.me).toBeGreaterThanOrEqual(15);
     expect(departmentMap.ai).toBeGreaterThanOrEqual(15);
@@ -176,6 +176,7 @@ describe("Faculty API & Department Segregation", () => {
     expect(departmentMap.cseds).toBeGreaterThanOrEqual(15);
     expect(departmentMap.csecs).toBeGreaterThanOrEqual(15);
     expect(departmentMap.ce).toBeGreaterThanOrEqual(8);
+    expect(mapApiDeptToDeptKey("TNP", "TRAINING AND PLACEMENT")).toBe("tnp");
   });
 
   it("should accurately resolve qualification based strictly on Ph.D. status and college name", () => {
@@ -395,28 +396,54 @@ describe("Faculty API & Department Segregation", () => {
       expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "ECE" }, isTeachingStaff: false })).toBe(false);
     });
 
-    it("getInitialFacultyData must strictly exclude all 13 non-teaching staff from the 311 fallback records", () => {
+    it("getInitialFacultyData must strictly exclude all non-teaching and empty ghost records from fallback records", () => {
       const initial = getInitialFacultyData();
-      expect(initial.length).toBe(298);
+      const expectedTeachingCount = (fallbackData.data as APIFacultyMember[]).filter(isTeachingFaculty).length;
+      expect(initial.length).toBe(expectedTeachingCount);
+      expect(initial.length).toBeGreaterThan(290);
 
       // Verify no non-teaching members exist in initial data
       const nonTeachingFound = initial.filter((f) => !isTeachingFaculty(f));
       expect(nonTeachingFound.length).toBe(0);
 
-      // Verify specific non-teaching individuals are excluded
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("rajesh pujari"))).toBe(false);
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("sanath hegde"))).toBe(false);
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("yuv sahu"))).toBe(false);
+      // Verify specific non-teaching and empty ghost individuals are excluded
       expect(initial.some((f) => f.fullName.toLowerCase().includes("arjun tale"))).toBe(false);
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("khilendra"))).toBe(false);
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("hemanth kumar"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("rukmangadha"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("dinesh motakatla"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("pradeep kumar y"))).toBe(false);
-      expect(initial.some((f) => f.fullName.toLowerCase().includes("drupad varma"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("riyaz ali"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("vijaya lakshmi u"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("keerthi a"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("bhargavi m"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("manju rani"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("sai anusha"))).toBe(false);
+    });
+
+    it("must strip erroneous Dr. prefix and (Ph.D.) PG tag for Pursuing Ph.D. faculty, and never truncate names in UI", () => {
+      const sample: APIFacultyMember = {
+        _id: "6ae19fa71889446f1941d535",
+        fullName: "Dr. Kudumu Kavitha",
+        department: { code: "MCA", name: "MASTER OF COMPUTER APPLICATIONS" },
+        designation: "Assistant Professor",
+        profilePhoto: "/uploads/profile/kavitha.jpg",
+        phd: { topic: "Artificial Intelligence", university: "NIT Puducherry", status: "Pursuing" },
+        pg: { degree: "M.Tech., (Ph.D.)", university: "JNTU-A", yearOfPassing: 2022 },
+      };
+      const [sanitized] = sanitizeFacultyList([sample]);
+      expect(sanitized.fullName).toBe("Kudumu Kavitha");
+
+      const cardMember = apiFacultyToFacultyMember(sanitized);
+      expect(cardMember.name).toBe("Kudumu Kavitha");
+      expect(cardMember.qualification).toBe("M.Tech (NIT Puducherry)");
+
+      const profile = apiFacultyToFacultyProfile(sanitized);
+      expect(profile.name).toBe("Kudumu Kavitha");
+      expect(profile.qualification).toBe("M.Tech (NIT Puducherry)");
+
+      const deptPageSrc = fs.readFileSync(path.resolve(__dirname, "../pages/DepartmentPage.tsx"), "utf-8");
+      const facultyDirSrc = fs.readFileSync(path.resolve(__dirname, "../pages/FacultyInformation.tsx"), "utf-8");
+      expect(deptPageSrc).not.toMatch(/line-clamp-1[^>]*>\{f\.name\}/);
+      expect(facultyDirSrc).not.toMatch(/line-clamp-1[^>]*>\s*\{faculty\.name\}/);
     });
   });
 

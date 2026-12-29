@@ -15,6 +15,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
 const OUTPUT_FILE = path.join(ROOT_DIR, "public", "data", "faculty-profiles.json");
+const FALLBACK_FILE = path.join(ROOT_DIR, "src", "data", "facultyApiFallback.json");
 const FACULTY_API_URL = "https://engageai.mits.ac.in/mitsfaculty/api/v1/faculty/public-profiles";
 
 function readEnvKeyFromFile() {
@@ -51,9 +52,11 @@ async function syncFaculty() {
 
     const json = await res.json();
     if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+      const payload = JSON.stringify({ success: true, count: json.data.length, data: json.data });
       fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
-      fs.writeFileSync(OUTPUT_FILE, JSON.stringify({ success: true, count: json.data.length, data: json.data }), "utf8");
-      console.log(`[sync-faculty] Synced ${json.data.length} faculty profiles to public/data/faculty-profiles.json`);
+      fs.writeFileSync(OUTPUT_FILE, payload, "utf8");
+      fs.writeFileSync(FALLBACK_FILE, payload, "utf8");
+      console.log(`[sync-faculty] Synced ${json.data.length} faculty profiles to public/data/faculty-profiles.json and src/data/facultyApiFallback.json`);
     } else {
       console.warn("[sync-faculty] Unexpected API payload; skipping write.");
     }

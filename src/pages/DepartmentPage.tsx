@@ -3425,7 +3425,7 @@ const DepartmentPage = () => {
                                         {f.name.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]).join("")}
                                       </div>
                                     </div>
-                                    <h4 className="font-extrabold text-secondary mb-1 line-clamp-1" style={{ fontFamily: "var(--font-display)" }}>{f.name}</h4>
+                                    <h4 className="font-extrabold text-secondary mb-1 leading-snug break-words" style={{ fontFamily: "var(--font-display)" }}>{f.name}</h4>
                                     <p className="text-[13px] text-primary font-semibold mb-0.5">{f.designation}</p>
                                     <p className="text-[11px] text-slate-500 mb-3 uppercase tracking-wider">{f.qualification}</p>
                                     <div className="mt-auto pt-4 w-full flex justify-center border-t border-slate-50">
@@ -3465,7 +3465,7 @@ const DepartmentPage = () => {
                                 {f.name.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]).join("")}
                               </div>
                             </div>
-                            <h4 className="font-extrabold text-secondary mb-1 line-clamp-1" style={{ fontFamily: "var(--font-display)" }}>{f.name}</h4>
+                            <h4 className="font-extrabold text-secondary mb-1 leading-snug break-words" style={{ fontFamily: "var(--font-display)" }}>{f.name}</h4>
                             <p className="text-[13px] text-primary font-semibold mb-0.5">{f.designation}</p>
                             <p className="text-[11px] text-slate-500 mb-3 uppercase tracking-wider">{f.qualification}</p>
                             <div className="mt-auto pt-4 w-full flex justify-center border-t border-slate-50">

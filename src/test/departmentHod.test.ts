@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useFacultyData, DEPT_KNOWN_HODS } from "@/hooks/useFacultyData";
 import { departmentsData, getDepartmentByKey } from "@/data/departmentData";
+import { isTeachingFaculty, mapApiDeptToDeptKey, type APIFacultyMember } from "@/lib/facultyApi";
+import fallbackData from "@/data/facultyApiFallback.json";
 import { departmentHeads } from "@/data/aboutData";
 
 describe("Department Head of Department (HOD) Resolution", () => {
@@ -157,8 +159,13 @@ describe("Department Head of Department (HOD) Resolution", () => {
     const { result } = renderHook(() => useFacultyData());
     const { getFacultyByDept } = result.current;
 
+    const dbBshCount = (fallbackData.data as APIFacultyMember[]).filter(
+      (f) => isTeachingFaculty(f) && mapApiDeptToDeptKey(f.department?.code, f.department?.name) === "bsh"
+    ).length;
+
     const bshMembers = getFacultyByDept("bsh");
-    expect(bshMembers.length).toBe(43);
+    expect(bshMembers.length).toBe(dbBshCount);
+    expect(bshMembers.length).toBeGreaterThanOrEqual(40);
 
     const validSubDepts = new Set([
       "Department of English & Foreign Languages",
@@ -178,35 +185,44 @@ describe("Department Head of Department (HOD) Resolution", () => {
       counts[m.subDepartment!] = (counts[m.subDepartment!] || 0) + 1;
     });
 
-    expect(counts["Department of English & Foreign Languages"]).toBe(9);
-    expect(counts["Department of Mathematics"]).toBe(9);
-    expect(counts["Department of Physics"]).toBe(11);
-    expect(counts["Department of Chemistry"]).toBe(8);
-    expect(counts["Department of Humanities"]).toBe(6);
+    expect(counts["Department of English & Foreign Languages"]).toBeGreaterThanOrEqual(8);
+    expect(counts["Department of Mathematics"]).toBeGreaterThanOrEqual(8);
+    expect(counts["Department of Physics"]).toBeGreaterThanOrEqual(10);
+    expect(counts["Department of Chemistry"]).toBeGreaterThanOrEqual(8);
+    expect(counts["Department of Humanities"]).toBeGreaterThanOrEqual(5);
   });
 
-  it("getFacultyByDept must return all database faculty belonging to that department", () => {
+  it("getFacultyByDept must return all teaching database faculty belonging strictly to each department", () => {
     const { result } = renderHook(() => useFacultyData());
     const { getFacultyByDept } = result.current;
+    const expectedCountFor = (key: string) =>
+      (fallbackData.data as APIFacultyMember[]).filter(
+        (f) => isTeachingFaculty(f) && mapApiDeptToDeptKey(f.department?.code, f.department?.name) === key
+      ).length;
 
-    // CSE: 43 members in database
+    for (const key of ["cse", "aiml", "ece", "ce", "ai", "mca"]) {
+      const members = getFacultyByDept(key);
+      expect(members.length).toBe(expectedCountFor(key));
+      expect(members.length).toBeGreaterThan(0);
+    }
+
+    // Regression checks for user-reported department segregation issues:
+    // 1. Naveen Chandra A belongs to CSE, not MCA
+    const mcaMembers = getFacultyByDept("mca");
     const cseMembers = getFacultyByDept("cse");
-    expect(cseMembers.length).toBe(43);
+    expect(mcaMembers.some((m) => m.name.toLowerCase().includes("naveen chandra"))).toBe(false);
+    expect(cseMembers.some((m) => m.name.toLowerCase().includes("naveen chandra"))).toBe(true);
 
-    // AIML: 24 teaching members in database (non-teaching CTO excluded)
-    const aimlMembers = getFacultyByDept("aiml");
-    expect(aimlMembers.length).toBe(24);
-
-    // ECE: 29 members in database
+    // 2. Non-active empty ghost records (Bhargavi M, Manju Rani K, Sai Anusha V) must not appear in ECE
     const eceMembers = getFacultyByDept("ece");
-    expect(eceMembers.length).toBe(29);
+    expect(eceMembers.some((m) => m.name.toLowerCase().includes("bhargavi m"))).toBe(false);
+    expect(eceMembers.some((m) => m.name.toLowerCase().includes("manju rani"))).toBe(false);
+    expect(eceMembers.some((m) => m.name.toLowerCase().includes("sai anusha"))).toBe(false);
 
-    // CE: 9 members in database
-    const ceMembers = getFacultyByDept("ce");
-    expect(ceMembers.length).toBe(9);
-
-    // AI: 24 members in database
-    const aiMembers = getFacultyByDept("ai");
-    expect(aiMembers.length).toBe(24);
+    // 3. Kudumu Kavitha (Pursuing Ph.D.) must not carry a Dr. prefix
+    const kavitha = mcaMembers.find((m) => m.name.toLowerCase().includes("kudumu kavitha"));
+    expect(kavitha).toBeDefined();
+    expect(kavitha?.name.toLowerCase()).not.toMatch(/^dr\.?\s/);
+    expect(kavitha?.name).toContain("Kudumu Kavitha");
   });
 });

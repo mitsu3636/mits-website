@@ -193,7 +193,7 @@ const FacultyCard = ({
 
           {/* Name & Designation & Department */}
           <div className="text-center space-y-1">
-            <h3 className="font-display font-bold text-base text-[#0f2a44] group-hover:text-[#b31317] transition-colors line-clamp-1">
+            <h3 className="font-display font-bold text-base text-[#0f2a44] group-hover:text-[#b31317] transition-colors leading-snug break-words">
               {faculty.name}
             </h3>
             {faculty.qualification && (

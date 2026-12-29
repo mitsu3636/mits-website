@@ -185,6 +185,7 @@ export function mapApiDeptToDeptKey(code?: string, name?: string): string {
   }
   if (c === "BIO" || c === "BIOINFO") return "bioinfo";
   if (c === "CTO" || c === "ADMIN") return "admin";
+  if (c === "TNP" || n.includes("TRAINING AND PLACEMENT")) return "tnp";
 
   // 2. Exact / Partial Department Name Checks
   if (n.includes("MACHINE LEARNING") || n.includes("AIML") || n.includes("AI & ML") || n.includes("AI AND ML")) return "aiml";
@@ -212,7 +213,7 @@ export function mapApiDeptToDeptKey(code?: string, name?: string): string {
   if (n.includes("BIOINFORMATICS") || n.includes("BIOTECHNOLOGY")) return "bioinfo";
   if (n.includes("CTO") || n.includes("ADMINISTRATION")) return "admin";
 
-  return "cse"; // default fallback
+  return "other"; // never fall back unrecognized departments into CSE
 }
 
 /**
@@ -296,6 +297,32 @@ export function cleanDegreeName(raw?: string | null): string {
 }
 
 /**
+ * Strips appended "(Ph.D.)" / "(Ph.D)" markers from PG/UG degree labels when Ph.D. is not Awarded.
+ */
+export function stripUnconfirmedPhdTag(degree: string, isPhdAwarded: boolean): string {
+  if (!degree || isPhdAwarded) return degree;
+  return degree
+    .replace(/,\s*\(\s*ph\.?d\.?\s*\)/gi, "")
+    .replace(/\(\s*ph\.?d\.?\s*\)/gi, "")
+    .replace(/[,\s]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Removes accidental "Dr." / "Dr " title prefix when database phd.status explicitly indicates "Pursuing"
+ */
+export function normalizeFacultyTitleByPhd(name: string, phd?: APIPhd): string {
+  const cleaned = cleanFacultyName(name);
+  const status = (phd?.status || "").trim().toLowerCase();
+  const hasAwardYear = Boolean(phd?.yearOfAward && Number(phd.yearOfAward) > 1900);
+  if (status === "pursuing" && !hasAwardYear) {
+    return cleaned.replace(/^Dr\.?\s+/i, "").trim();
+  }
+  return cleaned;
+}
+
+/**
  * Formats a degree title with its awarding institution / college, avoiding duplicate university mentions
  */
 export function formatDegreeWithInstitution(degree: string, institution?: string | null): string {
@@ -365,13 +392,13 @@ export function resolveFacultyQualification(
   const phdUni = cleanInstitutionName(f.phd?.university);
 
   // Post Graduation (PG) degree and college
-  const pgDegree = cleanDegreeName(f.pg?.degree);
+  const pgDegree = stripUnconfirmedPhdTag(cleanDegreeName(f.pg?.degree), isPhdAwarded);
   const pgUni = cleanInstitutionName(
     f.pg?.university || f.pg?.school || f.pg?.board || (f.pg as any)?.college || (f.pg as any)?.institute
   );
 
   // Under Graduation (UG) degree and college
-  const ugDegree = cleanDegreeName(f.ug?.degree);
+  const ugDegree = stripUnconfirmedPhdTag(cleanDegreeName(f.ug?.degree), isPhdAwarded);
   const ugUni = cleanInstitutionName(
     f.ug?.university || f.ug?.school || f.ug?.board || (f.ug as any)?.college || (f.ug as any)?.institute
   );
@@ -434,7 +461,7 @@ export function apiFacultyToFacultyMember(f: APIFacultyMember, staticImageFallba
   const deptKey = mapApiDeptToDeptKey(f.department?.code, f.department?.name);
   const subDept = deptKey === "bsh" ? getBshSubDepartment(f.department?.code, f.department?.name) : undefined;
   const qualification = resolveFacultyQualification(f);
-  const name = cleanFacultyName(f.fullName);
+  const name = normalizeFacultyTitleByPhd(f.fullName, f.phd);
 
   const isPhdAwarded = (f.phd?.status || "").trim().toLowerCase() === "awarded";
   const isPhdPursuing = (f.phd?.status || "").trim().toLowerCase() === "pursuing";
@@ -480,7 +507,7 @@ export function apiFacultyToFacultyMember(f: APIFacultyMember, staticImageFallba
             : [])),
         ...(f.pg?.degree
           ? [{
-              degree: f.pg.degree,
+              degree: stripUnconfirmedPhdTag(cleanDegreeName(f.pg.degree), isPhdAwarded) || cleanDegreeName(f.pg.degree),
               specializatio: (f.pg as any).specialization || "",
               university: f.pg.university || "",
               year: String(f.pg.yearOfPassing || ""),
@@ -529,8 +556,9 @@ export function apiFacultyToFacultyProfile(f: APIFacultyMember): FacultyProfile 
   }
 
   if (f.pg?.degree) {
+    const pgDeg = stripUnconfirmedPhdTag(cleanDegreeName(f.pg.degree), isPhdAwarded) || cleanDegreeName(f.pg.degree);
     eduRows.push({
-      "Degree / Program": cleanDegreeName(f.pg.degree),
+      "Degree / Program": pgDeg,
       "Topic / Specialization": (f.pg as any).specialization || "-",
       "University / Institution": cleanInstitutionName(f.pg.university || f.pg.school) || "-",
       "Year / Status": f.pg.yearOfPassing ? String(f.pg.yearOfPassing) : (f.pg.percentage ? `${f.pg.percentage}%` : "-"),
@@ -666,7 +694,7 @@ export function apiFacultyToFacultyProfile(f: APIFacultyMember): FacultyProfile 
     });
   }
 
-  const name = cleanFacultyName(f.fullName);
+  const name = normalizeFacultyTitleByPhd(f.fullName, f.phd);
   return {
     name,
     designation: f.designation,
@@ -679,8 +707,8 @@ export function apiFacultyToFacultyProfile(f: APIFacultyMember): FacultyProfile 
   };
 }
 
-const CACHE_KEY = "mits_faculty_api_cache_v8";
-const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v8";
+const CACHE_KEY = "mits_faculty_api_cache_v9";
+const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v9";
 const isLocalEnv = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 const CACHE_TTL_MS = isLocalEnv ? 1000 * 5 : 1000 * 15; // 15s max cache TTL ensures live CMS updates reflect almost immediately without stale cache
 
@@ -770,11 +798,40 @@ export function isTeachingFaculty(
   if (
     deptCode === "ADMIN" ||
     deptCode === "CTO" ||
+    deptCode === "TNP" ||
     deptName.includes("central administration") ||
     deptName.includes("cto office") ||
-    deptName.includes("administrative office")
+    deptName.includes("administrative office") ||
+    deptName.includes("training and placement")
   ) {
     return false;
+  }
+
+  // 2b. Exclude empty placeholder / ghost profiles from full EngageAI database records
+  // (e.g. profiles lacking photo, any PG/UG/Ph.D. qualification, experience, and all academic records)
+  if ("_id" in f && "phd" in f) {
+    const anyRec = f as APIFacultyMember;
+    const hasPhoto = Boolean(anyRec.profilePhoto && anyRec.profilePhoto.trim());
+    const phdStatus = (anyRec.phd?.status || "").trim().toLowerCase();
+    const hasEducation = Boolean(
+      cleanDegreeName(anyRec.pg?.degree) ||
+      cleanDegreeName(anyRec.ug?.degree) ||
+      phdStatus === "awarded" ||
+      phdStatus === "pursuing"
+    );
+    const hasActivity = Boolean(
+      (anyRec.experience && anyRec.experience > 0) ||
+      anyRec.publications?.length ||
+      anyRec.subjectsTaught?.length ||
+      anyRec.laboratoriesHandled?.length ||
+      anyRec.certifications?.length ||
+      anyRec.coursesDeveloped?.length ||
+      anyRec.academicAdministrationRoles?.length ||
+      anyRec.specialization?.length
+    );
+    if (!hasPhoto && !hasEducation && !hasActivity) {
+      return false;
+    }
   }
 
   // 3. Designation check: known non-teaching, administrative, and support designations
@@ -815,7 +872,7 @@ export function isTeachingFaculty(
 export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[] {
   return list
     .map((f) => {
-      let fullName = cleanFacultyName(f.fullName);
+      let fullName = normalizeFacultyTitleByPhd(f.fullName, f.phd);
       let designation = f.designation;
       let phd = f.phd;
       let department = f.department;
