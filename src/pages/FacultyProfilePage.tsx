@@ -246,24 +246,23 @@ const FacultyProfilePage = () => {
     const liveDeptFaculty = getFacultyByDept(deptKey || "");
     const effectiveDeptFaculty = liveDeptFaculty;
 
-    // 2. Find faculty member by slug in department list
-    let idx = effectiveDeptFaculty.findIndex(
+    // 2. Find faculty member by slug strictly in the resolved department's live list
+    const idx = effectiveDeptFaculty.findIndex(
       (f) => slugifyFaculty(f.name) === slug || f.profileUrl?.endsWith(`/${slug}`)
     );
     let f = idx >= 0 ? effectiveDeptFaculty[idx] : undefined;
 
-    // If not found in department list, check static facultyProfiles for this department
+    // 3. Look up rich live API profile strictly scoped to deptKey
+    const raw = rawCandidate || getRawFacultyBySlug(slug, deptKey);
+    const liveProfile = getFacultyProfileBySlug(deptKey || "", slug);
+
+    // Static fallback ONLY when live API list has not yielded a match and the static entry is actually in this department
     const staticDeptProfiles = facultyProfiles[deptKey || ""] || {};
     const staticProfileMatch = Object.entries(staticDeptProfiles).find(
       ([key, prof]) => slugifyFaculty(prof.name) === slug || slugifyFaculty(key) === slug
     );
-    const staticProfile = staticProfileMatch ? staticProfileMatch[1] : undefined;
+    const staticProfile = (liveProfile || raw) && staticProfileMatch ? staticProfileMatch[1] : undefined;
 
-    // If not found in current department list, attempt global slug search
-    const raw = rawCandidate || getRawFacultyBySlug(slug, deptKey);
-    const liveProfile = getFacultyProfileBySlug(deptKey || "", slug);
-
-    // If still not found, check department heads or deans list
     const headMatch = departmentHeads.find(
       (h) => h.deptKey === deptKey && slugifyFaculty(h.name) === slug
     );
@@ -276,26 +275,18 @@ const FacultyProfilePage = () => {
         f = {
           name: cleanFacultyName(liveProfile.name),
           designation: liveProfile.designation,
-          qualification: "Ph.D.",
+          qualification: liveProfile.qualification || "",
           email: liveProfile.email,
           image: liveProfile.image,
         };
-      } else if (staticProfile) {
-        f = {
-          name: cleanFacultyName(staticProfile.name),
-          designation: staticProfile.designation,
-          qualification: "Ph.D.",
-          email: staticProfile.email,
-          image: undefined,
-        };
-      } else if (headMatch) {
+      } else if (headMatch && effectiveDeptFaculty.length === 0) {
         f = {
           name: cleanFacultyName(headMatch.name),
           designation: `Head of Department — ${headMatch.department}`,
           qualification: "Ph.D.",
           image: undefined,
         };
-      } else if (deanMatch) {
+      } else if (deanMatch && effectiveDeptFaculty.length === 0) {
         f = {
           name: cleanFacultyName(deanMatch.facultyName || deanMatch.name),
           designation: deanMatch.designation,

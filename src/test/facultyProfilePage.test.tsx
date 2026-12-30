@@ -28,4 +28,19 @@ describe("FacultyProfilePage Component", () => {
     const headings = await screen.findAllByText(/Sri Ramakrishna/i);
     expect(headings.length).toBeGreaterThanOrEqual(1);
   });
+
+  it("does not leak faculty from another department when scoped to a department route", async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/department/mca/faculty/naveen-chandra-a"]}>
+          <Routes>
+            <Route path="/department/:deptKey/faculty/:slug" element={<FacultyProfilePage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    const notFound = await screen.findByText(/Faculty Profile Not Found/i);
+    expect(notFound).toBeInTheDocument();
+  });
 });

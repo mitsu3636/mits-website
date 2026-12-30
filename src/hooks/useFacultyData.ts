@@ -23,13 +23,43 @@ let sharedFacultyCache: APIFacultyMember[] = getInitialFacultyData();
 let sharedFetchPromise: Promise<APIFacultyMember[]> | null = null;
 
 /**
+ * Normalizes route/alias department keys to canonical department keys
+ */
+export function normalizeDeptKey(deptKey: string): string {
+  const rawKey = (deptKey || "").toLowerCase().trim();
+  if (rawKey === "civil" || rawKey === "civil-engineering") return "ce";
+  if (rawKey === "mechanical" || rawKey === "mech" || rawKey === "mechanical-engineering") return "me";
+  if (rawKey === "mna" || rawKey === "management" || rawKey === "management-studies" || rawKey === "master-of-business-administration") return "mba";
+  if (rawKey === "computer-applications" || rawKey === "master-of-computer-applications") return "mca";
+  if (rawKey === "basic-sciences" || rawKey === "basic-sciences-humanities" || rawKey === "humanities") return "bsh";
+  if (rawKey === "cse-aiml" || rawKey === "ai-ml" || rawKey === "ai&ml" || rawKey === "cai") return "aiml";
+  if (rawKey === "cse-ai") return "ai";
+  if (rawKey === "cse-ds" || rawKey === "aids" || rawKey === "csd" || rawKey === "ds" || rawKey === "cse-aids") return "cseds";
+  if (rawKey === "cse-cs" || rawKey === "csc" || rawKey === "cs" || rawKey === "cyber-security" || rawKey === "csec") return "csecs";
+  if (rawKey === "computer-science-and-engineering") return "cse";
+  if (rawKey === "computer-science-technology" || rawKey === "computer-science-and-technology") return "cst";
+  if (rawKey === "electronics-communication-engineering" || rawKey === "electronics-and-communication-engineering") return "ece";
+  if (rawKey === "electrical-electronics-engineering" || rawKey === "electrical-and-electronics-engineering") return "eee";
+  return rawKey;
+}
+
+/**
  * Robust token-based matching score between two Indian faculty names
  */
 export function matchFacultyNameScore(name1: string, name2: string): number {
-  const tokenize = (n: string) =>
+  const stripTitles = (n: string) =>
     cleanFacultyName(n)
-      .replace(/^Dr\.?\s*/i, "")
-      .replace(/^Prof\.?\s*/i, "")
+      .replace(/^(?:Dr|Mr|Mrs|Ms|Prof)\.?\s*/i, "");
+
+  const extractInitials = (n: string) =>
+    stripTitles(n)
+      .replace(/[^a-zA-Z\s]/g, " ")
+      .toUpperCase()
+      .split(/\s+/)
+      .filter((t) => t.length === 1);
+
+  const tokenize = (n: string) =>
+    stripTitles(n)
       .replace(/\b[A-Za-z]\b/g, "")
       .replace(/[^a-zA-Z\s]/g, "")
       .toLowerCase()
@@ -40,6 +70,13 @@ export function matchFacultyNameScore(name1: string, name2: string): number {
   const t1 = tokenize(name1);
   const t2 = tokenize(name2);
   if (t1.length === 0 || t2.length === 0) return 0;
+
+  // Prevent collisions like "Kiran Kumar M" vs "Kiran Kumar G" or "Naveen Kumar N" vs "Naveen Kumar S"
+  const i1 = extractInitials(name1);
+  const i2 = extractInitials(name2);
+  if (i1.length > 0 && i2.length > 0 && !i1.some((ch) => i2.includes(ch))) {
+    return 0;
+  }
 
   let matches = 0;
   for (const token of t1) {
@@ -322,18 +359,7 @@ export function useFacultyData() {
    */
   const getFacultyByDept = useCallback(
     (deptKey: string): FacultyMember[] => {
-      const rawKey = deptKey.toLowerCase().trim();
-      const normalizedKey =
-        rawKey === "civil" || rawKey === "civil-engineering" ? "ce" :
-        rawKey === "mechanical" || rawKey === "mech" || rawKey === "mechanical-engineering" ? "me" :
-        rawKey === "mna" || rawKey === "management" || rawKey === "management-studies" ? "mba" :
-        rawKey === "computer-applications" ? "mca" :
-        rawKey === "basic-sciences" || rawKey === "basic-sciences-humanities" || rawKey === "humanities" ? "bsh" :
-        rawKey === "cse-aiml" || rawKey === "ai-ml" || rawKey === "ai&ml" ? "aiml" :
-        rawKey === "cse-ai" || rawKey === "cai" ? "ai" :
-        rawKey === "cse-ds" || rawKey === "aids" ? "cseds" :
-        rawKey === "cse-cs" || rawKey === "cyber-security" ? "csecs" :
-        rawKey;
+      const normalizedKey = normalizeDeptKey(deptKey);
 
       // Filter all teaching faculty belonging to this department from the institutional database
       const filtered = facultyList.filter((f) => {
@@ -381,31 +407,23 @@ export function useFacultyData() {
    */
   const getFacultyProfileBySlug = useCallback(
     (deptKey: string, slug: string): ReturnType<typeof apiFacultyToFacultyProfile> | undefined => {
-      const normalizedKey = deptKey.toLowerCase().trim();
+      const normalizedKey = normalizeDeptKey(deptKey);
+      const isGlobalScope = normalizedKey === "" || normalizedKey === "all";
       const cleanSlug = slug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
 
-      // 1. Direct live database lookup first (strictly obeys live API department & name)
+      const inRequestedDept = (f: APIFacultyMember) =>
+        isGlobalScope || mapApiDeptToDeptKey(f.department?.code, f.department?.name) === normalizedKey;
+
+      // 1. Direct live database lookup strictly scoped to the requested department
       let found: APIFacultyMember | undefined;
       found = facultyList.find((f) => {
-        if (!isTeachingFaculty(f)) return false;
-        const memberDept = mapApiDeptToDeptKey(f.department?.code, f.department?.name);
+        if (!isTeachingFaculty(f) || !inRequestedDept(f)) return false;
         const memberSlug = slugifyFaculty(f.fullName);
         const cleanMemberSlug = memberSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
-        const matchesDept = memberDept === normalizedKey || normalizedKey === "all" || normalizedKey === "";
-        return (memberSlug === slug || cleanMemberSlug === cleanSlug || f._id === slug) && matchesDept;
+        return memberSlug === slug || cleanMemberSlug === cleanSlug || f._id === slug;
       });
 
-      // 2. Global live database lookup fallback
-      if (!found) {
-        found = facultyList.find((f) => {
-          if (!isTeachingFaculty(f)) return false;
-          const memberSlug = slugifyFaculty(f.fullName);
-          const cleanMemberSlug = memberSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
-          return memberSlug === slug || cleanMemberSlug === cleanSlug || f._id === slug;
-        });
-      }
-
-      // 3. Official faculty list lookup only as last-resort alias resolution
+      // 2. Official faculty list alias lookup — strictly scoped to the same department when deptKey is specified
       const matchOfficial = (o: any) => {
         const oSlug = o.slug || "";
         const cleanOSlug = oSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
@@ -422,22 +440,24 @@ export function useFacultyData() {
         );
       };
 
-      const officialMatch =
-        (officialFacultyList as any[]).find(
-          (o) =>
-            (normalizedKey === "" || normalizedKey === "all" || o.deptKey === normalizedKey) &&
-            matchOfficial(o)
-        ) ||
-        (officialFacultyList as any[]).find((o) => matchOfficial(o));
+      const officialMatch = (officialFacultyList as any[]).find(
+        (o) => (isGlobalScope || o.deptKey === normalizedKey) && matchOfficial(o)
+      );
 
       if (!found && officialMatch?.dbId) {
-        found = facultyList.find((f) => f._id === officialMatch.dbId);
+        found = facultyList.find((f) => f._id === officialMatch.dbId && inRequestedDept(f));
       }
       if (!found && officialMatch?.dbFullName) {
-        found = facultyList.find((f) => cleanFacultyName(f.fullName).toLowerCase() === cleanFacultyName(officialMatch.dbFullName).toLowerCase());
+        found = facultyList.find(
+          (f) =>
+            inRequestedDept(f) &&
+            cleanFacultyName(f.fullName).toLowerCase() === cleanFacultyName(officialMatch.dbFullName).toLowerCase()
+        );
       }
       if (!found && officialMatch?.name) {
-        found = facultyList.find((f) => matchFacultyNameScore(officialMatch.name, f.fullName) >= 0.6);
+        found = facultyList.find(
+          (f) => inRequestedDept(f) && matchFacultyNameScore(officialMatch.name, f.fullName) >= 0.6
+        );
       }
 
       if (found && !isTeachingFaculty(found)) {
@@ -446,9 +466,9 @@ export function useFacultyData() {
 
       if (found) {
         const prof = apiFacultyToFacultyProfile(found);
-        const resolvedOfficial =
-          (officialFacultyList as any[]).find((o) => o.dbId === found?._id) ||
-          officialMatch;
+        const resolvedOfficial = (officialFacultyList as any[]).find(
+          (o) => o.dbId === found?._id && (isGlobalScope || o.deptKey === mapApiDeptToDeptKey(found?.department?.code, found?.department?.name))
+        ) || officialMatch;
 
         if (resolvedOfficial) {
           if (resolvedOfficial.name && (prof.name.toLowerCase() === "chandra sekhar" || !prof.name)) {
@@ -476,47 +496,36 @@ export function useFacultyData() {
   );
 
   /**
-   * Finds raw API faculty member by slug or ID
+   * Finds raw API faculty member by slug or ID, strictly scoped to deptKey when specified
    */
   const getRawFacultyBySlug = useCallback(
     (slugOrId: string, deptKey?: string): APIFacultyMember | undefined => {
-      const normalizedKey = deptKey?.toLowerCase().trim();
+      const normalizedKey = deptKey ? normalizeDeptKey(deptKey) : "";
+      const isGlobalScope = !normalizedKey || normalizedKey === "all";
       const cleanSlug = slugOrId.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
-      // 1. Direct live database lookup first
-      const foundCandidate =
-        facultyList.find((f) => {
-          if (!isTeachingFaculty(f)) return false;
-          if (f._id === slugOrId) return true;
-          const memberSlug = slugifyFaculty(f.fullName);
-          const cleanMemberSlug = memberSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
-          if (memberSlug !== slugOrId && cleanMemberSlug !== cleanSlug) return false;
-          if (normalizedKey && normalizedKey !== "all") {
-            const memberDept = mapApiDeptToDeptKey(f.department?.code, f.department?.name);
-            return memberDept === normalizedKey;
-          }
-          return true;
-        }) ||
-        facultyList.find((f) => {
-          if (!isTeachingFaculty(f)) return false;
-          const memberSlug = slugifyFaculty(f.fullName);
-          const cleanMemberSlug = memberSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
-          return memberSlug === slugOrId || cleanMemberSlug === cleanSlug || f._id === slugOrId;
-        });
+
+      const inRequestedDept = (f: APIFacultyMember) =>
+        isGlobalScope || mapApiDeptToDeptKey(f.department?.code, f.department?.name) === normalizedKey;
+
+      // 1. Direct live database lookup scoped to requested department
+      const foundCandidate = facultyList.find((f) => {
+        if (!isTeachingFaculty(f) || !inRequestedDept(f)) return false;
+        if (f._id === slugOrId) return true;
+        const memberSlug = slugifyFaculty(f.fullName);
+        const cleanMemberSlug = memberSlug.replace(/^(?:dr|mr|mrs|ms|prof)-+/i, "");
+        return memberSlug === slugOrId || cleanMemberSlug === cleanSlug;
+      });
 
       if (foundCandidate) return foundCandidate;
 
-      // 2. Fallback to official match alias lookup if not matched directly
-      const officialMatch =
-        (officialFacultyList as any[]).find(
-          (o) =>
-            (!normalizedKey || normalizedKey === "all" || o.deptKey === normalizedKey) &&
-            (o.slug === slugOrId || slugifyFaculty(o.name) === slugOrId || o.dbId === slugOrId)
-        ) ||
-        (officialFacultyList as any[]).find(
-          (o) => o.slug === slugOrId || slugifyFaculty(o.name) === slugOrId || o.dbId === slugOrId
-        );
+      // 2. Official alias lookup strictly scoped to the same department when deptKey is specified
+      const officialMatch = (officialFacultyList as any[]).find(
+        (o) =>
+          (isGlobalScope || o.deptKey === normalizedKey) &&
+          (o.slug === slugOrId || slugifyFaculty(o.name) === slugOrId || o.dbId === slugOrId)
+      );
       if (officialMatch?.dbId) {
-        const found = facultyList.find((f) => isTeachingFaculty(f) && f._id === officialMatch.dbId);
+        const found = facultyList.find((f) => isTeachingFaculty(f) && inRequestedDept(f) && f._id === officialMatch.dbId);
         if (found) return found;
       }
 

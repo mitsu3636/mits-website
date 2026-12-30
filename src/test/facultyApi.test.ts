@@ -16,7 +16,8 @@ import {
   sanitizeFacultyList,
   type APIFacultyMember,
 } from "@/lib/facultyApi";
-import { slugifyFaculty } from "@/lib/facultySlug";
+import { slugifyFaculty, cleanFacultyName } from "@/lib/facultySlug";
+import { matchFacultyNameScore, normalizeDeptKey } from "@/hooks/useFacultyData";
 import fallbackData from "@/data/facultyApiFallback.json";
 
 describe("Faculty API & Department Segregation", () => {
@@ -444,6 +445,69 @@ describe("Faculty API & Department Segregation", () => {
       const facultyDirSrc = fs.readFileSync(path.resolve(__dirname, "../pages/FacultyInformation.tsx"), "utf-8");
       expect(deptPageSrc).not.toMatch(/line-clamp-1[^>]*>\{f\.name\}/);
       expect(facultyDirSrc).not.toMatch(/line-clamp-1[^>]*>\s*\{faculty\.name\}/);
+    });
+
+    it("collapses duplicate Dr. prefixes, keeps teaching CTO/ATO faculty, and filters non-teaching placeholders dynamically", () => {
+      expect(cleanFacultyName("Dr. Dr.Ramakanta Mohanty")).toBe("Dr. Ramakanta Mohanty");
+
+      expect(
+        isTeachingFaculty({
+          _id: "6a6b156afa74501cd10e084e",
+          fullName: "Mr. Sanath Hegde",
+          email: "cto@mits.ac.in",
+          designation: "Professor of Practice",
+          department: { code: "CSE-AIML", name: "COMPUTER SCIENCE AND ENGINEERING (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)" },
+          profilePhoto: "/uploads/profile/cto.jpg",
+          phd: { status: "Not Applicable" },
+          pg: { degree: "MBA" },
+          experience: 0,
+        } as APIFacultyMember)
+      ).toBe(true);
+
+      expect(
+        isTeachingFaculty({
+          _id: "6a6b156afa74501cd10e0850",
+          fullName: "Mr. G R Hemanth Kumar",
+          email: "ato@mits.ac.in",
+          designation: "Assistant Professor",
+          department: { code: "MCA", name: "MASTER OF COMPUTER APPLICATIONS" },
+          profilePhoto: "/uploads/profile/ato.jpg",
+          phd: { status: "Not Applicable" },
+          pg: { degree: "M.Tech" },
+          experience: 20,
+        } as APIFacultyMember)
+      ).toBe(true);
+
+      expect(
+        isTeachingFaculty({
+          _id: "apd1",
+          fullName: "Mr. KARADI MANJU VIKRAM",
+          email: "manjuvikramk@mits.ac.in",
+          designation: "Assistant Physical  Director",
+          department: { code: "HU", name: "HUMANITIES" },
+          profilePhoto: "/uploads/profile/sports.jpg",
+          phd: { status: "Not Applicable" },
+          experience: 0,
+        } as APIFacultyMember)
+      ).toBe(false);
+    });
+
+    it("prevents cross-department name collisions and resolves alias department keys strictly", () => {
+      expect(matchFacultyNameScore("Dr. Kiran Kumar M", "Mr. Kiran Kumar G")).toBe(0);
+      expect(matchFacultyNameScore("Dr. N Naveen Kumar", "Mr. Naveen Kumar S")).toBe(0);
+      expect(normalizeDeptKey("cyber-security")).toBe("csecs");
+      expect(normalizeDeptKey("cse-aiml")).toBe("aiml");
+      expect(normalizeDeptKey("computer-applications")).toBe("mca");
+
+      const initial = getInitialFacultyData();
+      const srinivasan = initial.find((f) => f.fullName.toLowerCase().includes("srinivasan j"));
+      if (srinivasan) {
+        expect(resolveFacultyQualification(srinivasan)).toContain("Ph.D.");
+      }
+      // Verify teaching CTO and ATO faculty are preserved while empty non-teaching sports role is excluded
+      expect(initial.some((f) => f.email === "cto@mits.ac.in")).toBe(true);
+      expect(initial.some((f) => f.email === "ato@mits.ac.in")).toBe(true);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("karadi manju vikram"))).toBe(false);
     });
   });
 

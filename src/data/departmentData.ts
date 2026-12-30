@@ -1304,8 +1304,8 @@ percentage: "92%", avgPackage: "INR 5.5 LPA", highestPackage: "INR 15 LPA", recr
     documents: [
       { title: "Stock Register", url: "https://mits.ac.in/assets/pdf/stock-registers/CS%20Stock%20register.pdf" },
       { title: "BoS DTBU 2025-26", url: "https://mits.ac.in/public/uploads/departments/ff1445758c7e035a46406f1ad1313fc6.pdf" },
-      { title: "BoS 2025-26", url: "https://mits.ac.in/public/uploads/departments/4d63589b6b4b722a7d486b5ed5985382.pdf" },
-      { title: "IAAB 2025-26", url: "https://mits.ac.in/public/uploads/departments/42577665d2b14fd0d4a8bcb325c6b965.pdf" },
+      { title: "BoS 2025-26", url: "https://mits.ac.in/public/uploads/departments/0ab9c1daece7ea0d5eb6298c16f4edab.pdf" },
+      { title: "IAAB 2025-26", url: "https://mits.ac.in/public/uploads/departments/271bf3dc34d73d6419f8d8e8fabf423c.pdf" },
     ],
   },
 
@@ -8481,11 +8481,11 @@ export const csecsTopTabs: DepartmentTopTab[] = [
     documents: [
       {
         title: "BoS DTBU 2026-27",
-        url: "https://mits.ac.in/public/uploads/departments/51cab881f9f2e9d2bc8abddd458b6006.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/64d51595b824450caa0fda7850c10b3c.pdf"
       },
       {
         title: "BOS 2026-27",
-        url: "https://mits.ac.in/public/uploads/departments/7bde38c598e37f72108157a9e9c44fd1.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/a8d9ed372ed84c7f62260fcbb113804c.pdf"
       },
       {
         title: "BoS DTBU 2025-26",
@@ -8493,15 +8493,15 @@ export const csecsTopTabs: DepartmentTopTab[] = [
       },
       {
         title: "BOS 2025-26",
-        url: "https://mits.ac.in/public/uploads/departments/4d63589b6b4b722a7d486b5ed5985382.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/0ab9c1daece7ea0d5eb6298c16f4edab.pdf"
       },
       {
         title: "BOS 2024-25",
-        url: "https://mits.ac.in/public/uploads/departments/03b27e1585986fca75424e237fb45ce4.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/8e7a9b5e265cbb2fa161bfbb78e8b699.pdf"
       },
       {
         title: "BOS 2023-24",
-        url: "https://mits.ac.in/public/uploads/departments/7e9cec49f47012365841f5d20e7b6b33.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/4d368e98e8e56b3ec7929bba62748ccb.pdf"
       }
     ]
   },
@@ -8512,23 +8512,23 @@ export const csecsTopTabs: DepartmentTopTab[] = [
     documents: [
       {
         title: "IAAB DTBU 2026-27",
-        url: "https://mits.ac.in/public/uploads/departments/0778d382f9441cd8654b1b2bf2c2fb10.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/e0df775aa945ee7105cb577020515683.pdf"
       },
       {
         title: "IAAB 2026-27",
-        url: "https://mits.ac.in/public/uploads/departments/635e24a74ac78b5d756d852091cc4af3.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/10c5489b4a9b993e61a310d72b0ceaa2.pdf"
       },
       {
         title: "IAAB 2025-26",
-        url: "https://mits.ac.in/public/uploads/departments/42577665d2b14fd0d4a8bcb325c6b965.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/271bf3dc34d73d6419f8d8e8fabf423c.pdf"
       },
       {
         title: "IAAB 2024-25",
-        url: "https://mits.ac.in/public/uploads/departments/2f0b622ec2924391faa7bfc764d9aecb.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/a58c7c904a418c06484d004ad41a546e.pdf"
       },
       {
         title: "IAAB 2023-24",
-        url: "https://mits.ac.in/public/uploads/departments/c73c91341e78ec3ff782903061f85ad2.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/875c2f1cc386d2667fd65b73394ce463.pdf"
       }
     ]
   },
@@ -8539,7 +8539,7 @@ export const csecsTopTabs: DepartmentTopTab[] = [
     documents: [
       {
         title: "DCS",
-        url: "https://mits.ac.in/public/uploads/departments/97c521a394e52a5f7a5ade9e25962315.pdf"
+        url: "https://mits.ac.in/public/uploads/departments/f43e98944a19578952e920263f83fcac.pdf"
       }
     ]
   }

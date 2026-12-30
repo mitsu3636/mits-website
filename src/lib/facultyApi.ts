@@ -365,11 +365,17 @@ export function resolveFacultyQualification(
   const phdStatus = (f.phd?.status || "").trim().toLowerCase();
   const isPhdAwarded = phdStatus === "awarded";
 
-  // Pre-match official faculty record if candidate ID or Name matches
+  // Pre-match official faculty record if candidate ID or Name (+ department) matches
   const candidateId = f._id || f.id;
+  const candidateDeptKey = (f as any).department
+    ? mapApiDeptToDeptKey((f as any).department?.code, (f as any).department?.name)
+    : "";
   const cleanName = cleanFacultyName(f.fullName || f.name || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
   const officialMatch = (officialFacultyList as any[]).find((o) => {
     if (candidateId && o.dbId === candidateId) return true;
+    if (candidateDeptKey && candidateDeptKey !== "other" && o.deptKey && o.deptKey !== candidateDeptKey) {
+      return false;
+    }
     const oName = cleanFacultyName(o.name || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
     const oDbName = cleanFacultyName(o.dbFullName || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
     return (cleanName && oName === cleanName) || (cleanName && oDbName === cleanName);
@@ -404,11 +410,19 @@ export function resolveFacultyQualification(
   );
 
   // 1. For Pursuing: show PG/UG course and their Ph.D. college (fallback to PG/UG college if phd.university is empty)
-  // 2. For Not Applicable: show PG/UG course and their last graduation college (PG college, or UG college)
+  // 2. For Not Applicable: if verified Dr. with confirmed Ph.D. in official record and PG is absent/misentered as UG or lacks college, use Ph.D. record; otherwise show PG/UG course and college.
   const targetDegree = pgDegree || ugDegree;
   const targetCollege = isPursuing
     ? (phdUni || pgUni || ugUni)
     : (pgUni || ugUni);
+
+  const hasDrPrefix = /^dr\.?\s+/i.test(cleanFacultyName(f.fullName || f.name || ""));
+  const officialQual = (officialMatch?.qualification || "").trim();
+  const isOfficialPhd = /^ph\.?d/i.test(officialQual);
+
+  if (!isPursuing && hasDrPrefix && isOfficialPhd) {
+    return officialQual;
+  }
 
   if (targetDegree) {
     return formatDegreeWithInstitution(targetDegree, targetCollege);
@@ -707,8 +721,8 @@ export function apiFacultyToFacultyProfile(f: APIFacultyMember): FacultyProfile 
   };
 }
 
-const CACHE_KEY = "mits_faculty_api_cache_v9";
-const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v9";
+const CACHE_KEY = "mits_faculty_api_cache_v10";
+const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v10";
 const isLocalEnv = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 const CACHE_TTL_MS = isLocalEnv ? 1000 * 5 : 1000 * 15; // 15s max cache TTL ensures live CMS updates reflect almost immediately without stale cache
 
@@ -748,6 +762,7 @@ export function isTeachingFaculty(
   f?: {
     fullName?: string;
     name?: string;
+    email?: string;
     designation?: string;
     department?: { code?: string; name?: string };
     facultyType?: string;
@@ -755,6 +770,7 @@ export function isTeachingFaculty(
     type?: string;
     category?: string;
     cadre?: string;
+    institutionCadre?: string;
     isTeaching?: boolean;
     isTeachingStaff?: boolean;
   } | null
@@ -845,6 +861,7 @@ export function isTeachingFaculty(
     /\btechnology officer\b/i,
     /\bcto\b/i,
     /\badministration\b/i,
+    /\badministrative officer\b/i,
     /\badmin\b/i,
     /\bhr\b/i,
     /\bhuman resources\b/i,
@@ -852,7 +869,9 @@ export function isTeachingFaculty(
     /\baccountant\b/i,
     /\boffice assistant\b/i,
     /\blab assistant\b/i,
+    /\btechnical assistant\b/i,
     /\btechnician\b/i,
+    /\bassistant physical\s+director\b/i,
     /\bdriver\b/i,
     /\bsecurity\b/i,
   ];
@@ -885,9 +904,10 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
 
       const lowerName = fullName.toLowerCase();
       const email = (f.email || "").toLowerCase().trim();
+      const deptCode = (f.department?.code || "").toUpperCase().trim();
 
       // 1. Mr. Sri Ramakrishna V.G - officially in Computer Science & Engineering (AI & ML) (AIML)
-      if (f._id === "6af7f981529beb441e315bb6" || email === "sriramakrishnavg@mits.ac.in" || lowerName.includes("sri ramakrishna")) {
+      if (f._id === "6af7f981529beb441e315bb6" || email === "sriramakrishnavg@mits.ac.in") {
         fullName = "Mr. Sri Ramakrishna V.G";
         designation = "Assistant Professor";
         department = { _id: "60d5ecb8b392d700153ee205", code: "CSE-AIML", name: "COMPUTER SCIENCE AND ENGINEERING (ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING)" };
@@ -895,7 +915,12 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 2. Dr. S. Padma - HOD of CSE (AI & ML), Ph.D. Awarded
-      if (f._id === "6a8cffde4a60b7dd6ea7a267" || email === "drpadmas@mits.ac.in" || lowerName === "dr. padma s" || lowerName === "dr padma s" || lowerName === "dr. s. padma") {
+      if (
+        f._id === "6a8cffde4a60b7dd6ea7a267" ||
+        email === "drpadmas@mits.ac.in" ||
+        ((deptCode === "CSE-AIML" || deptCode === "AIML") &&
+          (lowerName === "dr. padma s" || lowerName === "dr padma s" || lowerName === "dr. s. padma"))
+      ) {
         fullName = "Dr. S. Padma";
         designation = "HOD";
         phd = {
@@ -910,7 +935,7 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 3. Dr. V. Chandra Sekhar - Professor of Practice & Head of Technical Training in CSE (AI & ML)
-      if (f._id === "6a8d01124a60b7dd6ea7a347" || email === "chandrasekharvo@mits.ac.in" || (lowerName === "chandra sekhar" && (f.department?.code === "CSE-AIML" || f.department?.code === "AIML"))) {
+      if (f._id === "6a8d01124a60b7dd6ea7a347" || email === "chandrasekharvo@mits.ac.in" || (lowerName === "dr. chandra sekhar" && (deptCode === "CSE-AIML" || deptCode === "AIML"))) {
         fullName = "Dr. V. Chandra Sekhar";
         designation = "Professor of Practice & Technical Training - Head";
         profilePhoto = "/uploads/profile/profilePhoto-Chandra_Sekhar-1794564920291-288016395.png";
@@ -923,14 +948,14 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 4. Mr. K. Chandra Sekhar - Assistant Professor in CSE (AI)
-      if (f._id === "6a8d00914a60b7dd6ea7a2e7" || email === "kchandrasekhar@mits.ac.in" || (lowerName === "chandra sekhar k" || (lowerName === "chandra sekhar" && f.department?.code === "CSE-AI"))) {
+      if (f._id === "6a8d00914a60b7dd6ea7a2e7" || email === "kchandrasekhar@mits.ac.in" || (deptCode === "CSE-AI" && (lowerName === "chandra sekhar k" || lowerName === "mr. chandra sekhar k"))) {
         fullName = "Mr. K. Chandra Sekhar";
         designation = "Assistant Professor";
         profilePhoto = "/uploads/profile/profilePhoto-Chandra_Sekhar-1793781204671-891013801.JPG";
       }
 
       // 5. Dr. E. Sandhya - Assistant Professor in CSE (AI & ML), latest faculty management system photo
-      if (f._id === "6a8d00964a60b7dd6ea7a2eb" || email === "drsandhyae@mits.ac.in" || lowerName === "dr e sandhya" || lowerName === "dr. e. sandhya" || lowerName === "dr. sandhya. e") {
+      if (f._id === "6a8d00964a60b7dd6ea7a2eb" || email === "drsandhyae@mits.ac.in") {
         fullName = "Dr. E. Sandhya";
         designation = "Assistant Professor";
         profilePhoto = "/uploads/profile/profilePhoto-Sandhya-1794564968468-745776374.JPG";
@@ -938,7 +963,7 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 6. Dr. Simadri Badatya - Assistant Professor in ECE
-      if (f._id === "6a8cfa21deb7302af99f2e12" || email === "drsimadrib@mits.ac.in" || lowerName.includes("simadri badatya")) {
+      if (f._id === "6a8cfa21deb7302af99f2e12" || email === "drsimadrib@mits.ac.in" || (deptCode === "ECE" && lowerName.includes("simadri badatya"))) {
         fullName = "Dr. Simadri Badatya";
         if (designation === "Designation-1" || !designation) {
           designation = "Assistant Professor";
@@ -946,7 +971,7 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 7. Dr. R. Saravana Kumar - Assistant Professor in EEE
-      if (f._id === "6a8cf9b4deb7302af99f2dc0" || email === "saravanakumarr@mits.ac.in" || lowerName.includes("saravanakumar")) {
+      if (f._id === "6a8cf9b4deb7302af99f2dc0" || email === "saravanakumarr@mits.ac.in" || (deptCode === "EEE" && lowerName.includes("saravanakumar"))) {
         fullName = "Dr. R. Saravana Kumar";
         if (designation === "Academic" || !designation) {
           designation = "Assistant Professor";
@@ -954,7 +979,7 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 8. Dr. R. Sandeep Kumar - Assistant Professor in CSE-CS
-      if (f._id === "6a8d01374a60b7dd6ea7a361" || email === "drsandeepkumarr@mits.ac.in" || lowerName.includes("sandeep kumar r")) {
+      if (f._id === "6a8d01374a60b7dd6ea7a361" || email === "drsandeepkumarr@mits.ac.in" || (deptCode === "CSE-CS" && lowerName.includes("sandeep kumar r"))) {
         fullName = "Dr. R. Sandeep Kumar";
         if (designation === "Assistant Director" || !designation) {
           designation = "Assistant Professor";
@@ -962,7 +987,7 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
       }
 
       // 9. Dr. V. Sai Kumar - Assistant Professor in ECE & Controller of Examination
-      if (f._id === "6ad9f19f24f8be8ef5032d3e" || email === "saikumarv@mits.ac.in" || lowerName.includes("sai kumar v")) {
+      if (f._id === "6ad9f19f24f8be8ef5032d3e" || email === "saikumarv@mits.ac.in" || (deptCode === "ECE" && lowerName.includes("sai kumar v"))) {
         fullName = "Dr. V. Sai Kumar";
         if (designation === "Controller of Examination" || !designation) {
           designation = "Assistant Professor & Controller of Examination";

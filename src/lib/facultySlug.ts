@@ -6,6 +6,12 @@
 export function cleanFacultyName(name: string): string {
   if (!name) return "";
   let cleaned = name.replace(/\s+a\.?$/g, "").trim();
+  // Collapse duplicated title prefixes such as "Dr. Dr.Ramakanta Mohanty"
+  cleaned = cleaned.replace(/^(?:Dr\.?\s*){2,}/i, "Dr. ");
+  cleaned = cleaned.replace(/^(?:Prof\.?\s*){2,}/i, "Prof. ");
+  cleaned = cleaned.replace(/^(?:Mr\.?\s*){2,}/i, "Mr. ");
+  cleaned = cleaned.replace(/^(?:Mrs\.?\s*){2,}/i, "Mrs. ");
+  cleaned = cleaned.replace(/^(?:Ms\.?\s*){2,}/i, "Ms. ");
   // Standardize title prefixes
   cleaned = cleaned.replace(/^Dr\s+/i, "Dr. ");
   cleaned = cleaned.replace(/^Dr\.([A-Za-z])/i, "Dr. $1");
