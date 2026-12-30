@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useParams } from "react-router-dom";
 import { getNewsEventBySlug, getNewsEventImageSrc, hasValidEventImage } from "@/data/newsEvents";
 import { fetchEventDetail, type CMSEvent } from "@/hooks/useDeptCMSData";
+import { sanitizeHtml, sanitizeUrl } from "@/lib/safeHtml";
 import { useLiveEvents, getCanonicalDept } from "@/hooks/useLiveEvents";
 
 function fmtDate(dateStr?: string | null): string | null {
@@ -320,7 +321,7 @@ const NewsEventDetail = () => {
                     {/<[a-z][\s\S]*>/i.test(fullDescription) ? (
                       <div
                         className="text-muted-foreground text-sm sm:text-base leading-relaxed text-left prose prose-slate max-w-none space-y-4"
-                        dangerouslySetInnerHTML={{ __html: fullDescription }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(fullDescription) }}
                       />
                     ) : (
                       <div className="text-muted-foreground text-sm sm:text-base leading-relaxed text-left">
@@ -441,9 +442,9 @@ const NewsEventDetail = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      {registrationLink && (
+                      {sanitizeUrl(registrationLink) && (
                         <a
-                          href={registrationLink}
+                          href={sanitizeUrl(registrationLink)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors shadow-xs"
@@ -454,9 +455,9 @@ const NewsEventDetail = () => {
                         </a>
                       )}
 
-                      {pdfUrl && (
+                      {sanitizeUrl(pdfUrl) && (
                         <a
-                          href={pdfUrl}
+                          href={sanitizeUrl(pdfUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#b30000] text-white font-semibold text-xs sm:text-sm hover:bg-[#8f0000] transition-colors shadow-xs"

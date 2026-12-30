@@ -48,7 +48,12 @@
       (function() {
         var p = new URLSearchParams(window.location.search).get("p");
         if (p) {
-          window.history.replaceState(null, "", "/university" + decodeURIComponent(p));
+          try {
+            var decoded = decodeURIComponent(p);
+            if (decoded.startsWith("/") && !decoded.startsWith("//") && !decoded.startsWith("/\\")) {
+              window.history.replaceState(null, "", "/university" + decoded);
+            }
+          } catch (e) {}
         }
       })();
     </script>

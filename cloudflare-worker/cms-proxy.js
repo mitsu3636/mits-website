@@ -20,20 +20,38 @@ const FACULTY_ORIGIN = "https://engageai.mits.ac.in";
 const FACULTY_BASE   = "/mitsfaculty/api/v1/faculty";
 
 const ALLOWED_ORIGINS = [
+  "https://mitscloud.in",
+  "https://www.mitscloud.in",
   "https://mits.ac.in",
   "https://www.mits.ac.in",
   "https://mits.edu",
   "https://www.mits.edu",
-  "https://mitscloud.in",
-  "https://www.mitscloud.in",
+  "http://localhost:5173",
+  "http://localhost:8080",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:8080",
 ];
+
+const ALLOWED_PUBLIC_ENDPOINTS = new Set([
+  "/events.php",
+  "/event_detail.php",
+  "/mous.php",
+  "/achievements.php",
+  "/patents.php",
+  "/publications.php",
+  "/placements.php",
+  "/projects.php",
+  "/get_projects.php",
+  "/subjects.php",
+  "/get_subjects.php",
+  "/staff.php",
+  "/all_events.php",
+  "/get_content_image.php",
+]);
 
 function getCorsOrigin(request) {
   const origin = request.headers.get("Origin") || "";
-  if (
-    ALLOWED_ORIGINS.includes(origin) ||
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-  ) {
+  if (ALLOWED_ORIGINS.includes(origin)) {
     return origin;
   }
   return ALLOWED_ORIGINS[0];
@@ -128,100 +146,123 @@ async function cmsRequest(path) {
 const ALL_DEPT_CODES = ["CSE", "CE", "ME", "BSH", "ECE", "EEE", "AI", "AIML", "CSECS", "MCA", "MBA", "CST"];
 const STANDALONE_EVENT_IDS = [29, 31, 33, 46, 49, 60, 61, 80, 81, 84, 85, 86, 87];
 
+let allEventsCacheBody = null;
+let allEventsCacheExpiry = 0;
+let allEventsInFlight = null;
+
 async function handleAllEvents() {
-  const eventMap = new Map();
-
-  const results = await Promise.all(
-    ALL_DEPT_CODES.map(async (d) => {
-      try {
-        const text = await cmsRequest(`${CMS_BASE}/events.php?dept=${encodeURIComponent(d)}`);
-        const json = JSON.parse(text);
-        return json.success ? (json.events || []) : [];
-      } catch {
-        return [];
-      }
-    })
-  );
-
-  for (const list of results) {
-    for (const ev of list) {
-      if (ev && typeof ev.id === "number") eventMap.set(ev.id, ev);
-    }
+  const now = Date.now();
+  if (allEventsCacheBody && now < allEventsCacheExpiry) {
+    return allEventsCacheBody;
+  }
+  if (allEventsInFlight) {
+    return allEventsInFlight;
   }
 
-  await Promise.all(
-    STANDALONE_EVENT_IDS.map(async (id) => {
-      if (!eventMap.has(id)) {
-        try {
-          const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
-          const json = JSON.parse(text);
-          if (json.success && json.event) {
-            const e = json.event;
-            eventMap.set(id, {
-              id: e.id,
-              title: e.title,
-              date: e.date || e.from_date,
-              from_date: e.from_date,
-              to_date: e.to_date,
-              type: e.type || e.event_type,
-              event_type: e.event_type || e.type,
-              venue: e.venue,
-              department: e.department,
-              description: e.description,
-              poster: e.poster || null,
-            });
-          }
-        } catch {}
-      }
-    })
-  );
+  allEventsInFlight = (async () => {
+    try {
+      const eventMap = new Map();
 
-  // Dynamic discovery: probe gap IDs and forward window up to maxId + 15
-  const existingIds = Array.from(eventMap.keys());
-  if (existingIds.length > 0) {
-    const maxId = Math.max(...existingIds);
-    const candidateIds = [];
-    for (let id = 1; id <= maxId + 15; id++) {
-      if (!eventMap.has(id)) candidateIds.push(id);
-    }
-    const BATCH_SIZE = 15;
-    for (let i = 0; i < candidateIds.length; i += BATCH_SIZE) {
-      const batch = candidateIds.slice(i, i + BATCH_SIZE);
-      await Promise.all(
-        batch.map(async (id) => {
+      const results = await Promise.all(
+        ALL_DEPT_CODES.map(async (d) => {
           try {
-            const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
+            const text = await cmsRequest(`${CMS_BASE}/events.php?dept=${encodeURIComponent(d)}`);
             const json = JSON.parse(text);
-            if (json.success && json.event && json.event.id) {
-              const e = json.event;
-              eventMap.set(e.id, {
-                id: e.id,
-                title: e.title,
-                date: e.date || e.from_date,
-                from_date: e.from_date,
-                to_date: e.to_date,
-                type: e.type || e.event_type,
-                event_type: e.event_type || e.type,
-                venue: e.venue,
-                department: e.department,
-                description: e.description,
-                poster: e.poster || null,
-              });
-            }
-          } catch {}
+            return json.success ? (json.events || []) : [];
+          } catch {
+            return [];
+          }
         })
       );
+
+      for (const list of results) {
+        for (const ev of list) {
+          if (ev && typeof ev.id === "number") eventMap.set(ev.id, ev);
+        }
+      }
+
+      await Promise.all(
+        STANDALONE_EVENT_IDS.map(async (id) => {
+          if (!eventMap.has(id)) {
+            try {
+              const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
+              const json = JSON.parse(text);
+              if (json.success && json.event) {
+                const e = json.event;
+                eventMap.set(id, {
+                  id: e.id,
+                  title: e.title,
+                  date: e.date || e.from_date,
+                  from_date: e.from_date,
+                  to_date: e.to_date,
+                  type: e.type || e.event_type,
+                  event_type: e.event_type || e.type,
+                  venue: e.venue,
+                  department: e.department,
+                  description: e.description,
+                  poster: e.poster || null,
+                });
+              }
+            } catch {}
+          }
+        })
+      );
+
+      // Dynamic discovery: probe gap IDs and forward window up to maxId + 15
+      const existingIds = Array.from(eventMap.keys());
+      if (existingIds.length > 0) {
+        const maxId = Math.max(...existingIds);
+        const candidateIds = [];
+        for (let id = 1; id <= maxId + 15; id++) {
+          if (!eventMap.has(id)) candidateIds.push(id);
+        }
+        const BATCH_SIZE = 15;
+        for (let i = 0; i < candidateIds.length; i += BATCH_SIZE) {
+          const batch = candidateIds.slice(i, i + BATCH_SIZE);
+          await Promise.all(
+            batch.map(async (id) => {
+              try {
+                const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
+                const json = JSON.parse(text);
+                if (json.success && json.event && json.event.id) {
+                  const e = json.event;
+                  eventMap.set(e.id, {
+                    id: e.id,
+                    title: e.title,
+                    date: e.date || e.from_date,
+                    from_date: e.from_date,
+                    to_date: e.to_date,
+                    type: e.type || e.event_type,
+                    event_type: e.event_type || e.type,
+                    venue: e.venue,
+                    department: e.department,
+                    description: e.description,
+                    poster: e.poster || null,
+                  });
+                }
+              } catch {}
+            })
+          );
+        }
+      }
+
+      const events = Array.from(eventMap.values()).sort((a, b) => {
+        const da = a.from_date || a.date || "";
+        const db = b.from_date || b.date || "";
+        if (da && db && da !== db) return db.localeCompare(da);
+        return b.id - a.id;
+      });
+
+      const body = JSON.stringify({ success: true, count: events.length, events });
+      allEventsCacheBody = body;
+      allEventsCacheExpiry = Date.now() + 300_000; // 5 minute edge isolate cache
+      return body;
+    } finally {
+      allEventsInFlight = null;
     }
-  }
+  })();
 
-  const events = Array.from(eventMap.values()).sort((a, b) => {
-    const da = a.from_date || a.date || "";
-    const db = b.from_date || b.date || "";
-    if (da && db && da !== db) return db.localeCompare(da);
-    return b.id - a.id;
-  });
-
-  return JSON.stringify({ success: true, count: events.length, events });
+  return allEventsInFlight;
 }
 
 export default {
@@ -238,7 +279,6 @@ export default {
           "Vary": "Origin",
           "Access-Control-Allow-Methods": "GET, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
-          "Access-Control-Allow-Credentials": "true",
           "Access-Control-Max-Age": "86400",
         },
       });
@@ -279,7 +319,19 @@ export default {
             "User-Agent": "MITS-Cloudflare-Proxy/1.0",
           },
         });
-        const body = await upstreamRes.text();
+        const rawText = await upstreamRes.text();
+        let body = rawText;
+        if (upstreamRes.ok) {
+          try {
+            const parsed = JSON.parse(rawText);
+            if (parsed && Array.isArray(parsed.data)) {
+              parsed.data = parsed.data.map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
+              body = JSON.stringify(parsed);
+            }
+          } catch {
+            // Keep raw response if non-JSON
+          }
+        }
         return new Response(body, {
           status: upstreamRes.status,
           headers: {
@@ -290,7 +342,8 @@ export default {
           },
         });
       } catch (err) {
-        return new Response(JSON.stringify({ success: false, error: err.message }), {
+        console.error("[faculty-proxy] upstream error:", err);
+        return new Response(JSON.stringify({ success: false, error: "Faculty API temporarily unavailable" }), {
           status: 502,
           headers: {
             "Content-Type": "application/json; charset=utf-8",
@@ -303,13 +356,12 @@ export default {
 
     const ALLOWED_ORIGIN = corsOrigin;
 
-    // Route: /public_api/<anything> or direct endpoint
+    // Route: explicit allowlisted /public_api/* or root alias endpoints
     let endpoint = url.pathname;
     if (endpoint.startsWith("/public_api/")) {
       endpoint = endpoint.slice("/public_api".length);
-    } else if (!endpoint.startsWith("/get_subjects.php") && !endpoint.startsWith("/subjects.php") &&
-               !endpoint.startsWith("/get_projects.php") && !endpoint.startsWith("/projects.php") &&
-               !endpoint.startsWith("/get_content_image.php")) {
+    }
+    if (!ALLOWED_PUBLIC_ENDPOINTS.has(endpoint)) {
       return new Response("Not Found", { status: 404 });
     }
 
@@ -322,12 +374,13 @@ export default {
           headers: {
             "Content-Type": res.headers.get("content-type") || "image/jpeg",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
             "Cache-Control": "public, max-age=86400",
           },
         });
       } catch (err) {
-        return new Response("Image proxy error: " + err.message, { status: 502 });
+        console.error("[cms-proxy] image proxy error:", err);
+        return new Response("Image temporarily unavailable", { status: 502 });
       }
     }
 
@@ -346,17 +399,18 @@ export default {
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
             "Cache-Control": "public, max-age=60",
           },
         });
       } catch (err) {
-        return new Response(JSON.stringify({ success: false, error: err.message, subjects: [] }), {
+        console.error("[cms-proxy] subjects error:", err);
+        return new Response(JSON.stringify({ success: false, error: "Upstream request failed", subjects: [] }), {
           status: 502,
           headers: {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
           },
         });
       }
@@ -377,42 +431,71 @@ export default {
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
             "Cache-Control": "public, max-age=60",
           },
         });
       } catch (err) {
-        return new Response(JSON.stringify({ success: false, error: err.message, projects: [] }), {
+        console.error("[cms-proxy] projects error:", err);
+        return new Response(JSON.stringify({ success: false, error: "Upstream request failed", projects: [] }), {
           status: 502,
           headers: {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
           },
         });
       }
     }
 
-    // Aggregate all events
+    // Aggregate all events (cached in isolate + Cloudflare Cache API)
     if (endpoint === "/all_events.php" || (endpoint === "/events.php" && (!url.searchParams.get("dept") || url.searchParams.get("dept") === "all"))) {
       try {
+        const cache = typeof caches !== "undefined" ? caches.default : null;
+        const cacheKey = new Request(url.origin + "/_cache/all_events_v1");
+        if (cache) {
+          const cachedResp = await cache.match(cacheKey);
+          if (cachedResp) {
+            return new Response(cachedResp.body, {
+              status: 200,
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+                "Vary": "Origin",
+                "Cache-Control": "public, max-age=300",
+              },
+            });
+          }
+        }
         const body = await handleAllEvents();
+        if (cache) {
+          await cache.put(
+            cacheKey,
+            new Response(body, {
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "public, max-age=300",
+              },
+            })
+          );
+        }
         return new Response(body, {
           status: 200,
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
-            "Cache-Control": "public, max-age=120",
+            "Vary": "Origin",
+            "Cache-Control": "public, max-age=300",
           },
         });
       } catch (err) {
-        return new Response(JSON.stringify({ success: false, error: err.message }), {
+        console.error("[cms-proxy] all-events error:", err);
+        return new Response(JSON.stringify({ success: false, error: "Upstream request failed" }), {
           status: 502,
           headers: {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
           },
         });
       }
@@ -427,17 +510,18 @@ export default {
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-          "Access-Control-Allow-Credentials": "true",
+          "Vary": "Origin",
           "Cache-Control": "public, max-age=60",
         },
       });
     } catch (err) {
-      return new Response(JSON.stringify({ success: false, error: err.message }), {
+      console.error("[cms-proxy] upstream request error:", err);
+      return new Response(JSON.stringify({ success: false, error: "Upstream request failed" }), {
         status: 502,
         headers: {
           "Content-Type": "application/json",
           "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-          "Access-Control-Allow-Credentials": "true",
+          "Vary": "Origin",
         },
       });
     }

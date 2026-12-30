@@ -50,11 +50,11 @@ ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>
   Header always unset Content-Security-Policy
-  Header always set Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https:; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; frame-ancestors 'self';"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://mits-cms-proxy.23691a4054.workers.dev https://engageai.mits.ac.in https://aicampus.mits.ac.in https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Strict-Transport-Security "max-age=300" "expr=%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'"
 
   <FilesMatch "\\.(js|css|webp|png|jpe?g|gif|svg|ico|woff2?)$">
     Header set Cache-Control "public, max-age=31536000, immutable"

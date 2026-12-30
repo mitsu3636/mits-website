@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Auth::routes();
+Auth::routes(['register' => false]);
 
 
 
@@ -48,7 +48,9 @@ Route::get('/about-us', [App\Http\Controllers\AboutController::class, 'index'])-
 
 /* Forms */
 
-Route::post('/submitForm', [App\Http\Controllers\FormController::class, 'submitForm'])->name('form.submitForm');
+Route::post('/submitForm', [App\Http\Controllers\FormController::class, 'submitForm'])
+    ->middleware('throttle:10,1')
+    ->name('form.submitForm');
 
 //placement
 Route::get('/placement/{id}', [App\Http\Controllers\PlaceController::class, 'index'])->name('place.view');
@@ -281,7 +283,8 @@ Route::get('/funded-programs-organized', [App\Http\Controllers\FundProgramContro
 
 
 //for contact form mail
-Route::post('/contactform', 'App\Http\Controllers\ContactFormController@reactout');
+Route::post('/contactform', 'App\Http\Controllers\ContactFormController@reactout')
+    ->middleware('throttle:10,1');
 
 
 //ncc cell

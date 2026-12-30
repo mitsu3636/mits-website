@@ -52,7 +52,8 @@ async function syncFaculty() {
 
     const json = await res.json();
     if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-      const payload = JSON.stringify({ success: true, count: json.data.length, data: json.data });
+      const sanitizedData = json.data.map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
+      const payload = JSON.stringify({ success: true, count: sanitizedData.length, data: sanitizedData });
       fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
       fs.writeFileSync(OUTPUT_FILE, payload, "utf8");
       fs.writeFileSync(FALLBACK_FILE, payload, "utf8");

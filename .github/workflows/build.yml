@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: npm
@@ -45,7 +45,7 @@ jobs:
           du -sh dist
 
       - name: Publish build to deploy branch
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@329bcc8f12caed2cefe5a5b80781499a6f3b361b # v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: deploy
@@ -61,6 +61,7 @@ jobs:
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_SSH_KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           if [ -z "${CPANEL_HOST:-}" ] || [ -z "${CPANEL_SSH_KEY:-}" ] || [ -z "${CPANEL_USER:-}" ]; then
@@ -75,7 +76,13 @@ jobs:
           chmod 600 ~/.ssh/cpanel_deploy_key
           touch ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
-          ssh-keyscan -p "$CPANEL_PORT" -H "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          if [ -n "${CPANEL_SSH_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$CPANEL_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            echo "strict_host_key=yes" >> "$GITHUB_OUTPUT"
+          else
+            ssh-keyscan -p "$CPANEL_PORT" -H "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            echo "strict_host_key=accept-new" >> "$GITHUB_OUTPUT"
+          fi
           chmod 600 ~/.ssh/known_hosts
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "SSH host key collected for $CPANEL_HOST:$CPANEL_PORT"
@@ -92,7 +99,7 @@ jobs:
           CPANEL_PORT="${CPANEL_PORT:-22}"
           ssh -i ~/.ssh/cpanel_deploy_key \
             -p "$CPANEL_PORT" \
-            -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            -o StrictHostKeyChecking="${{ steps.cpanel_ssh.outputs.strict_host_key }}" -o BatchMode=yes \
             -o ConnectTimeout=15 \
             "$CPANEL_USER@$CPANEL_HOST" \
             'printf "SSH_CONNECTION_OK user=%s host=%s\n" "$(id -un)" "$(hostname)"'
@@ -109,10 +116,10 @@ jobs:
           CPANEL_PORT="${CPANEL_PORT:-22}"
           REMOTE_DIR="public_html/university"
           ssh -i ~/.ssh/cpanel_deploy_key -p "$CPANEL_PORT" \
-            -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$CPANEL_USER@$CPANEL_HOST" \
+            -o StrictHostKeyChecking="${{ steps.cpanel_ssh.outputs.strict_host_key }}" -o BatchMode=yes "$CPANEL_USER@$CPANEL_HOST" \
             "mkdir -p '$REMOTE_DIR'"
           rsync -az --itemize-changes \
             --exclude='.htaccess' \
-            -e "ssh -i ~/.ssh/cpanel_deploy_key -p $CPANEL_PORT -o StrictHostKeyChecking=accept-new -o BatchMode=yes" \
+            -e "ssh -i ~/.ssh/cpanel_deploy_key -p $CPANEL_PORT -o StrictHostKeyChecking=${{ steps.cpanel_ssh.outputs.strict_host_key }} -o BatchMode=yes" \
             dist/ "$CPANEL_USER@$CPANEL_HOST:$REMOTE_DIR/"
           echo "Deployment copy completed. Existing files not present in dist were preserved."

@@ -9,6 +9,7 @@ import {
   Maximize2
 } from "lucide-react";
 import { fetchEventDetail, parseEventConductedTime, type CMSEvent } from "@/hooks/useDeptCMSData";
+import { sanitizeHtml, sanitizeUrl } from "@/lib/safeHtml";
 
 interface Props {
   eventId: number;
@@ -372,11 +373,11 @@ function ModalContent({ eventId, onClose }: Props) {
                 })()}
 
                 {/* CTAs / Registration Action Buttons */}
-                {(isValidValue(event.registrationLink) || isValidValue((event as any).file) || isValidValue(event.feedbackLink)) && (
+                {(isValidValue(event.registrationLink) || isValidValue((event as { file?: string }).file) || isValidValue(event.feedbackLink)) && (
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    {isValidValue(event.registrationLink) && (
+                    {sanitizeUrl(event.registrationLink) && (
                       <a
-                        href={event.registrationLink!}
+                        href={sanitizeUrl(event.registrationLink)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-xs shadow-xs hover:bg-primary/90 active:scale-95 transition-all"
@@ -386,9 +387,9 @@ function ModalContent({ eventId, onClose }: Props) {
                         <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
                       </a>
                     )}
-                    {isValidValue((event as any).file) && (
+                    {sanitizeUrl((event as { file?: string }).file) && (
                       <a
-                        href={(event as any).file}
+                        href={sanitizeUrl((event as { file?: string }).file)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white font-bold text-xs shadow-xs hover:bg-secondary/90 active:scale-95 transition-all"
@@ -397,9 +398,9 @@ function ModalContent({ eventId, onClose }: Props) {
                         Download Brochure / Report
                       </a>
                     )}
-                    {isValidValue(event.feedbackLink) && (
+                    {sanitizeUrl(event.feedbackLink) && (
                       <a
-                        href={event.feedbackLink!}
+                        href={sanitizeUrl(event.feedbackLink)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:border-primary hover:text-primary transition-all"
@@ -420,7 +421,7 @@ function ModalContent({ eventId, onClose }: Props) {
                     </h3>
                     <div
                       className="text-slate-700 text-sm leading-relaxed prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5"
-                      dangerouslySetInnerHTML={{ __html: event.description! }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.description) }}
                     />
                   </div>
                 )}

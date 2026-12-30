@@ -994,8 +994,9 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
         }
       }
 
+      const { tenth: _tenth, twelfth: _twelfth, ...rest } = f;
       return {
-        ...f,
+        ...rest,
         fullName,
         designation,
         phd,
