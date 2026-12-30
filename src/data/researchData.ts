@@ -1,4 +1,4 @@
-﻿// All data extracted from https://mits.ac.in/research and its linked subpages
+// All data extracted from https://mits.ac.in/research and its linked subpages
 
 export const researchOverview = {
   title: "Research & Development",
@@ -15,6 +15,12 @@ export const researchOverview = {
       name: "Dr. R. Thulasiram Naidu",
       role: "Advisor - R&D & Consultancy",
       email: "advisor-rnd@mits.ac.in",
+      phone: "+91-8571-280255; 280706",
+    },
+    {
+      name: "Dr. Ravindranath C Cherukuri",
+      role: "Dean - Research and Innovation",
+      email: "deanresearch@mits.ac.in",
       phone: "+91-8571-280255; 280706",
     },
     {
@@ -36,8 +42,8 @@ export const researchOverview = {
       phone: "+91-8571-280255; 280706",
     },
     {
-      name: "Dr. M. Bhargavi",
-      role: "Research Assistant",
+      name: "Dr. V. Raju",
+      role: "Research Assistant - R&D",
       email: "rioffice@mits.ac.in",
       phone: "+91-8571-280255; 280706",
     },
@@ -54,9 +60,10 @@ export const projectsData = {
   sanctionedProjects: {
     title: "Sanctioned Research Projects",
     allProjectsLink:
-      "https://mits.ac.in/assets/pdf/research/Sanctioned%20Research%20Projects.pdf",
+      "https://mits.ac.in/assets/pdf/research/sanctioned-research-projects.pdf",
     yearWise: [
-      { year: "2025-26", link: "Research/2025-26 Projects.pdf", local: true },
+      { year: "2026-27", link: "https://mits.ac.in/assets/pdf/research/Academic%20Year%202026-27.pdf" },
+      { year: "2025-26", link: "https://mits.ac.in/assets/pdf/research/Academic%20Year%202025-26.pdf" },
       { year: "2024-25", link: "https://mits.ac.in/assets/pdf/research/Research%20Projects%202024-25.pdf" },
       { year: "2023-24", link: "https://mits.ac.in/assets/pdf/research/Research%20Projects%202023-24.pdf" },
       { year: "2022-23", link: "https://mits.ac.in/assets/pdf/research/Research%20Projects%202022-23.pdf" },
@@ -222,13 +229,13 @@ export const publicationsData = {
       year: "2024-25",
       entries: [
         { name: "Sonu Kumar Gupta, et al.", dept: "CE", details: "An overview of recent trends and future prospects of sustainable natural fiber-reinforced polymeric composites for tribological applications. Industrial Crops and Products 222 (2024): 119501.", ifPublisher: "6.2 (Elsevier)" },
-        { name: "Kumar, Vineet, et al.", dept: "EEE", details: "Optimal voltage and frequency control strategy for renewable-dominated deregulated power network. Scientific Reports 15.1 (2025): 398.", ifPublisher: "3.8 (Scientific Reports)" },
+        { name: "Kumar, Vineet, et al.", dept: "EEE", details: "Optimal voltage and frequency control strategy for renewable-dominated deregulated power network. Scientific Reports 15.1 (2025): 398.", ifPublisher: "4.9 (Scientific Reports)" },
         { name: "Veeresalingam Guruguntla et al.", dept: "MECH", details: "Advanced chatter detection in internal turning for industry 4.0: Adaptive Threshold Wavelet De-noising with enhanced ICEEMDAN–Hilbert fusion using Adaptive Probabilistic Neural Network. Journal of Manufacturing Processes 149 (2025): 1078-1105.", ifPublisher: "6.8 (Elsevier)" },
         { name: "Rakesh Nath Tiwari et al.", dept: "ECE", details: "An improved gain antenna array for telehealth monitoring on the Internet of Things platform. IEEE Internet of Things Journal 12.3 (2025): 3055-3066.", ifPublisher: "8.9 (IEEE)" },
         { name: "Sudhakar Kothandapani et al.", dept: "CSE", details: "Enhancing radiographic image interpretation: WARES-PRS model for knee bone tumour detection. Network: Computation in Neural Systems 36.3 (2025): 1107-1137.", ifPublisher: "1.6 (TF)" },
         { name: "Lakshmiramana, P et al.", dept: "CST", details: "Secuyolo: Secure Object Detection Framework With Darknet-53 and CBAM in Edge Devices. Concurrency and Computation: Practice and Experience 37.15-17 (2025): e70118.", ifPublisher: "1.5 (WILEY)" },
         { name: "Sreenath Kocharla et al.", dept: "CSE-AI", details: "EHA-LNN: Optimized light gradient-boosting machine enabled neural network for cancer detection using mammography. Biomedical Signal Processing and Control 105 (2025): 107540.", ifPublisher: "4.9 (Elsevier)" },
-        { name: "Sandhya, E., et al.", dept: "CSE - AI&ML", details: "Enhancing security and efficiency in Mobile Ad Hoc Networks using a hybrid deep learning model for flooding attack detection. Scientific Reports 15.1 (2025): 818.", ifPublisher: "4.3 (Scientific Reports)" },
+        { name: "Sandhya, E., et al.", dept: "CSE - AI&ML", details: "Enhancing security and efficiency in Mobile Ad Hoc Networks using a hybrid deep learning model for flooding attack detection. Scientific Reports 15.1 (2025): 818.", ifPublisher: "4.9 (Scientific Reports)" },
         { name: "S. Gopalakrishnan et al.", dept: "CSE - DS", details: "An efficient data mining technique and privacy preservation model for healthcare data using improved darts game optimizer-based weighted deep neural network and hybrid encryption. Biomedical Signal Processing and Control 100 (2025): 107168.", ifPublisher: "4.9 (Elsevier)" },
         { name: "Saini, Kezia, et al.", dept: "Maths", details: "A hybrid machine learning framework for predicting moisture-induced pavement failure: integrating sensitivity analysis and data augmentation. Road Materials and Pavement Design (2025): 1-26.", ifPublisher: "4.9 (TF)" },
         { name: "Chandra Sekhar Musalikunta et al.", dept: "Physics", details: "Recent breakthroughs in non-conjugated polymers for thermally activated delayed fluorescent OLEDs: emitters, hosts, and hole-transport materials. Materials Chemistry Frontiers (2025).", ifPublisher: "6.4 (RSC)" },
@@ -276,11 +283,83 @@ export const publicationsData = {
 // };
 
 export const policiesData = [
-  { sno: 1, title: "Publication Incentive Policy", link: "https://mits.ac.in/assets/pdf/research/Incentive%20Policy%202025-26.pdf" },
-  { sno: 2, title: "Seed Grant Policy", link: "https://mits.ac.in/assets/pdf/research/Seed%20Money%20Policy.pdf" },
-  { sno: 3, title: "MITS Startup Policy", link: "https://mits.ac.in/assets/pdf/research/MITS-Startup-Policy.pdf" },
-  { sno: 4, title: "MITS Intellectual Property Rights Policy", link: "https://mits.ac.in/assets/pdf/admin/MITS-IPR-Policy.pdf" },
+  { sno: 1, title: "Research and Development Policy", link: "https://mits.ac.in/assets/pdf/research/Research%20and%20Development%20Policy.pdf" },
+  { sno: 2, title: "Academic Integrity and Plagiarism Policy", link: "https://mits.ac.in/assets/pdf/research/Academic%20Integrity%20and%20Plagiarism%20Policy.pdf" },
+  { sno: 3, title: "Intellectual Property Rights and Technology Transfer Policy", link: "https://mits.ac.in/assets/pdf/research/Intellectual%20Property%20Rights%20and%20Technology%20Transfer%20Policy.pdf" },
+  { sno: 4, title: "Seed Grant Policy", link: "https://mits.ac.in/assets/pdf/research/Seed%20Grant%20Policy.pdf" },
+  { sno: 5, title: "Incentive Policy for Research Publications", link: "https://mits.ac.in/assets/pdf/research/6.Incentive%20Policy%20for%20Research%20Publications.pdf" },
+  { sno: 6, title: "Publication Incentive Policy (2025-26)", link: "https://mits.ac.in/assets/pdf/research/Incentive%20Policy%202025-26.pdf" },
+  { sno: 7, title: "Publication Incentive Policy (2024-25)", link: "https://mits.ac.in/assets/pdf/research/Publication%20Incentive%20Policy%202024-25.pdf" },
+  { sno: 8, title: "MITS Seed Money Policy (Archive)", link: "https://mits.ac.in/assets/pdf/research/MITS%20SEED%20GRANT%20POLICY.PDF" },
+  { sno: 9, title: "MITS Startup Policy", link: "https://mits.ac.in/assets/pdf/research/MITS-Startup-Policy.pdf" },
+  { sno: 10, title: "MITS Intellectual Property Rights Policy", link: "https://mits.ac.in/assets/pdf/admin/MITS-IPR-Policy.pdf" },
 ];
+
+export const seedGrantDocs = [
+  { title: "SEED Grant Policy", link: "https://mits.ac.in/assets/pdf/research/MITS%20SEED%20GRANT%20POLICY.PDF" },
+  { title: "Annexure-I — SEED Grant Application", link: "https://mits.ac.in/assets/pdf/research/Annexure-I%20SEED%20Grant%20application.pdf" },
+  { title: "Annexure-II — SEED-UC", link: "https://mits.ac.in/assets/pdf/research/Annexure-II%20SEED-UC.pdf" },
+  { title: "Annexure-III — SEED Expenditure", link: "https://mits.ac.in/assets/pdf/research/Annexure-III%20SEED%20Expenditure.pdf" },
+  { title: "Annexure-IV — SEED Completion Report", link: "https://mits.ac.in/assets/pdf/research/Annexure-IV%20SEED%20COMPLETION%20REPORT.pdf" },
+  { title: "Annexure-V — SEED Grant Declaration", link: "https://mits.ac.in/assets/pdf/research/Annexure-V%20SEED%20Grant%20declaration.pdf" },
+];
+
+export const codeOfEthicsDocs = [
+  { title: "Research Ethics in Research Methodology Course", link: "https://mits.ac.in/public/uploads/ugcjournalslists/3.4.1_Ethics%20in%20Research%20Methodology%20course%20work.pdf" },
+  { title: "Institutional Ethics Committee", link: "https://mits.ac.in/public/uploads/ugcjournalslists/ethics%20committee.pdf" },
+  { title: "Board of Research Committee (R&D Steering Committee)", link: "https://mits.ac.in/public/uploads/ugcjournalslists/MITS%20RandD%20Steering%20Committee%20Members.pdf" },
+  { title: "Plagiarism Verification Certificate Request Letter", link: "https://mits.ac.in/assets/pdf/anti/Request%20letter%20for%20plagiarism%20verification%20certificate.pdf" },
+  { title: "Turnitin Login Portal", link: "https://madanpalle.turnitin.com/home/sign-in?redirect_to=https:%2F%2Fmadanpalle.turnitin.com%2F" },
+  { title: "Urkund (Ouriginal) Login Portal", link: "https://secure.urkund.com/account/auth/login" },
+];
+
+export const researchIncentiveHighlights = [
+  { category: "Category A (Top-Rated SCI/SCIE/SSCI & Top 10% Q1)", detail: "₹25,000 (1st), ₹30,000 (2nd), and ₹50,000 (3rd publication) distributed 70:30 between first author and co-authors from MITS." },
+  { category: "Category B (SCI / SCIE / SSCI Journals)", detail: "₹16,000 for Q1 & Q2 journals and ₹14,000 for Q3 & Q4 journals (70:30 author split)." },
+  { category: "Category C (Scopus Indexed Journals)", detail: "₹11,000 for Q1 & Q2 journals and ₹9,000 for Q3 & Q4 journals (70:30 author split)." },
+  { category: "Category D & G (Scopus Book Chapters & Student Papers)", detail: "₹3,000 per Scopus-indexed book chapter (70:30 split) and ₹1,000 per student in Scopus-indexed student publications." },
+  { category: "Funded Research Grants & Consultancy", detail: "10% of non-recurring grant paid to PIs (5% on 1st instalment, 5% on completion); 70% net consultancy share (without institute lab resources) or 50% (with institute resources)." },
+  { category: "Conferences & Ph.D. Support", detail: "Full sponsorship up to ₹15,000 per event (max 2/year at IITs/NITs) plus Research Seed Fund support." },
+];
+
+export const bookPublicationsData = [
+  { title: "Machinability Studies of Bearing Steels by Face Turning Operation by Ravuri Manu", link: "https://mits.ac.in/public/uploads/bookpublication/978-3-330-01199.pdf" },
+  { title: "Studies On Cast Aluminum-Silicon And Aluminum-Magnesium Alloys by Harish Sharma Akkera, Nallabala Nanda Kumar Reddy, M. Gunasekhar Reddy, C. Yuvaraj", link: "https://mits.ac.in/public/uploads/bookpublication/Studies%20On%20Cast%20Aluminum-Silicon%20And%20Aluminum-Magnesium%20Alloys.pdf" },
+  { title: "Studies of Pt/Ru and Pd/Ru Schottky contacts to n-type Gallium Nitride by Dr. N. Nanda Kumar Reddy and V. Rajagopal Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/Studies%20of%20PtRu%20and%20PdRu%20Schottky%20contacts%20to%20n-type%20Gallium%20Nitride.pdf" },
+  { title: "Basic Electrical Engineering (Second Edition) by Dr. Subhransu Sekhar Dash, Dr. P. Chandra Babu Naidu & Dr. C. Subramani", link: "https://mits.ac.in/public/uploads/bookpublication/beee.pdf" },
+  { title: "Retailing in India II: Cases of Private Label Preferences in Apparel by Dr. C. V. Krishna and Manju Smita Dash", link: "https://mits.ac.in/public/uploads/bookpublication/978-3-659-87915-9_Coverpreview.pdf" },
+  { title: "Mutual Funds in India: Growth, Trends and Regulations by Dr. K. Thulasi Krishna and Dr. B. Amarnath", link: "https://mits.ac.in/public/uploads/bookpublication/MUTUAL%20FUNDS%20IN%20INDIA.pdf" },
+  { title: "Investigations on Magnetron Sputtered Titanium based Oxide Films For Microelectronic Devices by Dr. M. Chandra Sekhar and Uthanna Suda", link: "https://mits.ac.in/public/uploads/bookpublication/Investigations.pdf" },
+  { title: "Microwave Engineering (Second Edition) published with PHI Learning Private Limited by Dr. Ravi Srinivasa Rao", link: "https://mits.ac.in/public/uploads/bookpublication/micro.pdf" },
+  { title: "Short Stories of Anita Desai, Jai Nimbkar and Shashi Deshpande: A Study on Human Relations by Dr. Hampamma Gongadi", link: "https://mits.ac.in/public/uploads/bookpublication/978-3-659-27840-2-full.pdf" },
+  { title: "Studies On Peristaltic Transport Of Bio-Fluids: Peristaltic Flow Problems by Dr. Nallagundla Nagendra", link: "https://mits.ac.in/public/uploads/bookpublication/Nagendrabook.pdf" },
+  { title: "1/f Noise Measurement System & Studies on Thin Films of CdO and Ag by Dr. S. Victor Vedanayakam and D. Punyaseshudu", link: "https://mits.ac.in/public/uploads/bookpublication/Dr.%20Victor-%20Book%20978-3-639-66249-8_Coverpreview.pdf" },
+  { title: "Expressionism in the plays of Eugene O'Neill by Mrs. Deshmukh Athar Samina Khan", link: "https://mits.ac.in/public/uploads/bookpublication/book.pdf" },
+  { title: "Rohinton Mistry's India: A Socio-political View by Dr. S. Shanmuga Priya", link: "https://mits.ac.in/public/uploads/bookpublication/978-3-659-12007-7_Coverpreview.pdf" },
+  { title: "Peristaltic Transport Problems by Dr. M. Sudhakar Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/Dr%20M.Sudhakar%20Reddy.pdf" },
+  { title: "Development of Small Industry in Andhra Pradesh: A Study with reference to Rayalaseema Region by Dr. P. Seshagiri Rao", link: "https://mits.ac.in/public/uploads/bookpublication/P.Seshagiri%20Rao.pdf" },
+  { title: "Myth in Girish Karnad's Plays: Hayavadana and The Fire and The Rain by M. R. Indumathi", link: "https://mits.ac.in/public/uploads/bookpublication/M.R.Indumathi.pdf" },
+  { title: "A GA approach to the optimization of Laser Beam Welding Process by Dr. G. Harinath Gowd", link: "https://mits.ac.in/public/uploads/bookpublication/a-ga-approach-to-the-optimization-of-laser-beam-welding-process.pdf" },
+  { title: "Psychological traits in select Modern British Plays by Dr. V. R. Sitara", link: "https://mits.ac.in/public/uploads/bookpublication/V.R.Sitara.pdf" },
+  { title: "Exploration of Solid Compounds by Spectroscopic Methods: Dolamite, Covellite minerals by G. Sowjanya", link: "https://mits.ac.in/public/uploads/bookpublication/Sowjanya%20G.pdf" },
+  { title: "A Stochastic Approach for the Determination of Share Prices by Dr. K. V. Narasimha Murthy", link: "https://mits.ac.in/public/uploads/bookpublication/narasimha%20murthy%20K.V.pdf" },
+  { title: "Folklore of Urumulavaru Performers of Akkamma Deity by K. Latha Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/Latha%20reddy.pdf" },
+  { title: "Pattern Analysis for Effective Classification Using Parallel Apriori by Dr. E. Madhusudhana Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/003.pdf" },
+  { title: "Development of Secure Protocols for MHIS using RMPJK–RSA Cryptosystem by Dr. E. Madhusudhana Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/Development%20of%20secure%20protocols.pdf" },
+  { title: "Enhancement to Selective Incremental Approach for Transductive Nearest Neighbour Classification by Dr. E. Madhusudhana Reddy", link: "https://mits.ac.in/public/uploads/bookpublication/Enhancement.pdf" },
+  { title: "Heat Transfer Effects in a non-Newtonian Fluid With Partial Slip by Dr. A. Subba Rao", link: "https://mits.ac.in/public/uploads/bookpublication/heat.pdf" },
+];
+
+export const sharpProgrammeData = {
+  title: "Student High Action Research Programme (SHARP)",
+  description:
+    "Initiated in 2018, SHARP awards 600 student research fellowships across 1st, 2nd, and 3rd year B.Tech students (~200 per year) with a ₹1,000/month stipend for 10 months to work alongside faculty mentors on patents and indexed publications.",
+  links: [
+    { title: "MITS SHARP Policy", link: "https://www.mits.ac.in/assets/pdf/research/SHARP%20Policy.pdf" },
+    { title: "MITS SHARP Student List", link: "https://www.mits.ac.in/assets/pdf/research/SHARP%20Student%20list.pdf" },
+    { title: "MITS SHARP MoM", link: "https://www.mits.ac.in/assets/pdf/research/Sharp%20MoM.pdf" },
+  ],
+};
 
 // SEED Grant Policy — inline documents (recreated from mits.ac.in/seed-money-policy)
 // export const seedGrantDocs = [
@@ -301,6 +380,10 @@ type ResearchEvent = {
 };
 
 export const eventsData: ResearchEvent[] = [
+  {
+    title: 'A "Publication Incentive Award function for Academic Year: 2025-26" was organized by Research & Development on 09th December 2026.',
+    link: "https://mits.ac.in/assets/pdf/research/Publication%20Incentive%20Award%20function%20for%20AY%202025-26.pdf",
+  },
   {
     title: "A Seminar on “Introduction to Innovation, Start-up, IPR and Government of India Initiatives for Entrepreneurship Development in Academic Institutions” was organized by Research and Development Cell on 12th October 2026.",
     link: "https://mits.ac.in/assets/pdf/research/Entrepreneurship Development in Academic Institutions.pdf",
@@ -481,7 +564,7 @@ export const iprCellData = {
   ],
   contacts: [
     { name: "Dr. P. Sivaiah", role: "Coordinator", dept: "Associate Professor, Dept. of ME", email: "dean_research@mits.ac.in" },
-    // { name: "Dr. K. Arul Kumar", role: "Co-Coordinator", dept: "Associate Professor, Dept. of EEE", email: "arulkumark@mits.ac.in" },
+    { name: "Dr. K. Arul Kumar", role: "Co-Coordinator", dept: "Associate Professor, Dept. of EEE", email: "arulkumark@mits.ac.in" },
   ],
 };
 
@@ -629,6 +712,7 @@ export const collaborationData = {
 export const ipfcData = {
   title: "Intellectual Property Facilitation Centre (IPFC)",
   url: "https://mits.ac.in/ipfc",
+  brochureLink: "https://mits.ac.in/assets/pdf/admin/IPFC%20Brochure.pdf",
   description:
     "MITS IPFC is recognised by MSME, Government of India, to support innovators, startups and MSMEs in intellectual property creation, protection and commercialisation. The centre provides end-to-end patent support, trademark facilitation and technology transfer services.",
   objectives: [
@@ -644,9 +728,24 @@ export const ipfcData = {
     "Startup Mentoring on IP Strategy",
     "Technology Transfer and Licensing Support",
   ],
+  steeringCommittee: [
+    { name: "Prof. Saraju P. Mohanty", designation: "Vice Chancellor and IPFC Chairperson, MITS", role: "Chairman" },
+    { name: "Sri. D Chandra Sekhar", designation: "Additional Development Commissioner, MSME-DFO, Hyderabad", role: "Member" },
+    { name: "Dr. R. Thulasiram Naidu", designation: "Advisor R&D and Consultancy, MITS", role: "IPFC In-charge" },
+    { name: "Dr. P. B. N. Prasad", designation: "Director, Techno Confluence Intelligent Engineering Solutions Pvt. Ltd.", role: "Member" },
+    { name: "Swarna Srivastava", designation: "IP Advisory & Attorney, Zeya IP, Gurgaon, Haryana", role: "Member" },
+    { name: "Dr. P. Sivaiah", designation: "Associate Dean - R&D, MITS", role: "Member" },
+    { name: "Dr. D. Pradeep Kumar", designation: "Registrar & Chief Coordinator (NAAC/NEP/ISO Affairs), MITS", role: "Member" },
+    { name: "Dr. P. Ramanathan", designation: "Principal, MITS", role: "Member" },
+    { name: "Dr. C. Kamal Basha", designation: "Vice Principal (Administration), MITS", role: "Member" },
+    { name: "Dr. Sremmant Basu", designation: "Dean - Administration, I.R. & UGC-Affairs, MITS", role: "Member" },
+    { name: "Dr. Anantha Raman L", designation: "IIC Coordinator, MITS", role: "Member" },
+    { name: "Dr. A. V. Pavan Kumar", designation: "NIRF Coordinator, MITS", role: "Member" },
+    { name: "Dr. Manish Sharma", designation: "NBA Coordinator, MITS", role: "Member" },
+  ],
   contacts: [
-    { name: "Dr. P. Sivaiah", role: "Coordinator", email: "dean_research@mits.ac.in", phone: "+91-8571-280255" },
-    { name: "Dr. K. Arul Kumar", role: "Co-Coordinator", email: "arulkumark@mits.ac.in", phone: "+91-8571-280255" },
+    { name: "Mr. Arjun Chakravarthi Pogaku", role: "Coordinator (Asst. Professor, Dept. of ECE)", email: "arjunp@mits.ac.in", phone: "+91-8571-280255" },
+    { name: "Dr. K. Arul Kumar", role: "Co-Coordinator (Assoc. Professor, Dept. of EEE)", email: "arulkumark@mits.ac.in", phone: "+91-8571-280255" },
   ],
 };
 

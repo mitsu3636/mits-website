@@ -18,16 +18,19 @@ import {
 } from "@/components/ui/accordion";
 import {
   researchOverview, projectsData, publicationsData, writingTipsContent,
-  policiesData, eventsData, iprCellData,
+  policiesData, seedGrantDocs, codeOfEthicsDocs, researchIncentiveHighlights,
+  bookPublicationsData, sharpProgrammeData,
+  eventsData, iprCellData,
   researchVisionMission, keyAchievements, scopusPublications,
   projectFunding, patentsAYWise, patentTotals,
   mitsFoundationData, collaborationData,
   ipfcData, consultancyData, innovationData, researchCentresData,
-  academicResearchData, yearWisePublications,committeeData,wosPublications,hIndexTrend,
+  academicResearchData, yearWisePublications, committeeData, wosPublications, hIndexTrend,
 } from "@/data/researchData";
 import BarChart from "@/components/research/BarChart";
 
 const BASE = "https://mits.edu/";
+const normalizeHref = (url: string) => (url.includes(" ") ? url.replace(/ /g, "%20") : url);
 
 const sectionTabs = [
   { id: "overview", label: "Overview", icon: BookOpen },
@@ -36,11 +39,9 @@ const sectionTabs = [
   { id: "patents", label: "Patents", icon: Lightbulb },
   { id: "policies", label: "Policies & Committees", icon: Shield },
   { id: "events", label: "Events", icon: Calendar },
-  // { id: "documents", label: "Documents", icon: Layers },
-  // { id: "advisory", label: "Advisory", icon: Users },
-  // { id: "committee", label: "Committee", icon: Users },
   { id: "academic", label: "Academic Research Programs", icon: GraduationCap },
   { id: "ipr", label: "IPR Cell", icon: Scale },
+  { id: "ipfc", label: "IPFC", icon: Award },
   { id: "collaborations", label: "Collaborations", icon: Handshake },
   { id: "innovation", label: "Innovation", icon: Sparkles },
 
@@ -256,7 +257,7 @@ const ProjectsSection = () => (
           {projectsData.sanctionedProjects.yearWise.map((y) => (
             <a
               key={y.year}
-              href={(y as any).local ? `${BASE}${y.link}` : y.link}
+              href={(y as { local?: boolean }).local ? `${BASE}${y.link}` : y.link}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 bg-muted rounded-xl px-4 py-3 hover:bg-primary/10 hover:border-primary/30 border border-transparent transition-all group"
@@ -488,7 +489,7 @@ const PublicationsSection = () => {
           {yearWisePublications.map((y) => (
             <a
               key={y.year}
-              href={(y as any).local ? `${BASE}${y.link}` : y.link}
+              href={(y as { local?: boolean }).local ? `${BASE}${y.link}` : y.link}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 bg-muted rounded-xl px-4 py-3 hover:bg-primary/10 hover:border-primary/30 border border-transparent transition-all group"
@@ -502,25 +503,41 @@ const PublicationsSection = () => {
       </div>
     </ScrollReveal>
 
-      {/* SDGs Publications & Book Chapters  -  PDF boxes, no title */}
+      {/* Publications, Book Publications & UGC Journal Portals */}
       <ScrollReveal delay={0.08}>
-        <div className="grid sm:grid-cols-2 gap-4">
-          {[
-            { label: "SDGs Publications", icon: FileText },
-            { label: "Book / Book Chapters", icon: BookOpen },
-          ].map(({ label, icon: Icon }) => (
-            <a
-              key={label}
-              href="#"
-              className="flex items-center gap-4 bg-card border border-border rounded-2xl p-5 hover:border-primary/40 hover:shadow-md transition-all duration-300 group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:scale-105 transition-all">
-                <Icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors" />
-              </div>
-              <span className="text-sm font-semibold text-card-foreground group-hover:text-primary transition-colors flex-1">{label}</span>
-              <ExternalLink className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-primary transition-colors" />
-            </a>
-          ))}
+        <div className="bg-card border border-border rounded-2xl p-6 md:p-8 space-y-5">
+          <SectionHeading
+            title="Book Publications & Journal Portals"
+            subtitle="Explore faculty-authored books, legacy Scopus/WoS archives, and UGC-approved journal listings from mits.ac.in."
+          />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <LinkCard title="Research Publications Portal (2016–2022 Scopus/WoS PDFs)" link="https://mits.ac.in/research-publication" icon={FileText} />
+            <LinkCard title="Faculty Book Publications (25 Books)" link="https://mits.ac.in/book-publication" icon={BookOpen} />
+            <LinkCard title="UGC List of Journals" link="https://mits.ac.in/ugc-list-of-journals" icon={Library} />
+          </div>
+          <Accordion type="single" collapsible>
+            <AccordionItem value="book-publications" className="border border-border rounded-xl px-4">
+              <AccordionTrigger className="text-sm font-semibold text-foreground">
+                Browse Published Books by MITS Faculty ({bookPublicationsData.length})
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="grid sm:grid-cols-2 gap-2.5 pt-2">
+                  {bookPublicationsData.map((b) => (
+                    <a
+                      key={b.title}
+                      href={b.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-2.5 text-sm text-muted-foreground hover:text-primary border border-border/60 rounded-lg p-3 hover:border-primary/40 transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <span className="leading-snug">{b.title}</span>
+                    </a>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
       </ScrollReveal>
     </div>
@@ -681,20 +698,53 @@ const PoliciesSection = () => (
       </div>
     </ScrollReveal>
 
-    {/* SEED Grant Policy  -  inline */}
-    {/* <ScrollReveal delay={0.05}>
+    {/* SEED Grant Policy & Annexures */}
+    <ScrollReveal delay={0.05}>
       <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
         <SectionHeading
-          title="SEED Grant Policy"
+          title="SEED Grant Policy & Annexures"
           subtitle="The SEED Money scheme supports faculty-led early-stage research at MITS. Application, utilisation, expenditure and completion forms are provided below."
         />
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {seedGrantDocs.map((d) => (
             <LinkCard key={d.title} title={d.title} link={d.link} icon={FileText} />
           ))}
         </div>
       </div>
-    </ScrollReveal> */}
+    </ScrollReveal>
+
+    {/* Code of Ethics & Plagiarism Verification */}
+    <ScrollReveal delay={0.08}>
+      <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
+        <SectionHeading
+          title="Code of Ethics & Anti-Plagiarism"
+          subtitle="Ethics committees, research methodology ethics syllabus, plagiarism verification tools (Turnitin / Urkund), and requisition forms."
+        />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {codeOfEthicsDocs.map((d) => (
+            <LinkCard key={d.title} title={d.title} link={d.link} icon={Shield} />
+          ))}
+        </div>
+      </div>
+    </ScrollReveal>
+
+    {/* Research & Publication Incentive Benefits */}
+    <ScrollReveal delay={0.1}>
+      <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
+        <SectionHeading
+          title="Faculty & Scholar Research Incentives"
+          subtitle="Key research publication, consultancy, funded project, and conference sponsorship benefits offered by MITS."
+        />
+        <div className="grid sm:grid-cols-2 gap-4">
+          {researchIncentiveHighlights.map((item) => (
+            <div key={item.category} className="border border-border rounded-xl p-4 bg-muted/20">
+              <h4 className="font-semibold text-sm text-foreground mb-1">{item.category}</h4>
+              <p className="text-sm text-muted-foreground leading-relaxed">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </ScrollReveal>
   </div>
 );
 
@@ -712,7 +762,7 @@ const EventsSection = () => {
           {visible.map((e, i) => (
             <a
               key={i}
-              href={e.link}
+              href={normalizeHref(e.link)}
               target="_blank"
               rel="noopener noreferrer"
               className="block border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all group"
@@ -959,6 +1009,17 @@ const AcademicResearchSection = () => (
         </div>
       </div>
     </ScrollReveal>
+
+    <ScrollReveal delay={0.05}>
+      <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
+        <SectionHeading title={sharpProgrammeData.title} subtitle={sharpProgrammeData.description} />
+        <div className="grid sm:grid-cols-3 gap-3">
+          {sharpProgrammeData.links.map((l) => (
+            <LinkCard key={l.title} title={l.title} link={l.link} icon={FileText} />
+          ))}
+        </div>
+      </div>
+    </ScrollReveal>
   </div>
 );
 
@@ -989,9 +1050,14 @@ const IPFCSection = () => (
     <ScrollReveal>
       <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
         <SectionHeading title={ipfcData.title} subtitle={ipfcData.description} />
-        <a href={ipfcData.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-semibold text-sm px-5 py-2.5 rounded-lg hover:opacity-90 transition-opacity">
-          <ExternalLink className="w-4 h-4" /> Visit IPFC Portal
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <a href={ipfcData.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-semibold text-sm px-5 py-2.5 rounded-lg hover:opacity-90 transition-opacity">
+            <ExternalLink className="w-4 h-4" /> Visit IPFC Portal
+          </a>
+          <a href={ipfcData.brochureLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 border border-primary text-primary font-semibold text-sm px-5 py-2.5 rounded-lg hover:bg-primary/5 transition-colors">
+            <Download className="w-4 h-4" /> IPFC Brochure
+          </a>
+        </div>
       </div>
     </ScrollReveal>
     <ScrollReveal delay={0.05}>
@@ -1017,6 +1083,33 @@ const IPFCSection = () => (
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+    </ScrollReveal>
+    <ScrollReveal delay={0.08}>
+      <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
+        <SectionHeading title="IPFC Steering Committee" subtitle="Committee constituted to review and guide MSME-supported IPFC activities at MITS." />
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-primary/5 border-b border-border">
+                <th className="text-left px-4 py-3 font-semibold text-foreground w-14">S.No</th>
+                <th className="text-left px-4 py-3 font-semibold text-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-semibold text-foreground">Designation</th>
+                <th className="text-left px-4 py-3 font-semibold text-foreground">Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ipfcData.steeringCommittee.map((m, i) => (
+                <tr key={m.name} className={`border-b border-border/50 ${i % 2 === 0 ? "bg-background" : "bg-muted/30"}`}>
+                  <td className="px-4 py-2.5 text-muted-foreground">{i + 1}</td>
+                  <td className="px-4 py-2.5 font-medium text-foreground whitespace-nowrap">{m.name}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground">{m.designation}</td>
+                  <td className="px-4 py-2.5 font-medium text-primary whitespace-nowrap">{m.role}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </ScrollReveal>
@@ -1314,8 +1407,7 @@ const MDRFSection = () => {
         { label: "CSE-AI Research Facilities", url: "https://mits.ac.in/assets/pdf/cse/AI LAB DETAILS.pdf" },
         { label: "CSE-CS Research Facilities", url: "https://mits.ac.in/assets/pdf/cse/Lab%20Details%20Dept.%20of%20CSE(Cyber%20Security).pdf" },
         { label: "CST Research Facilities", url: "https://mits.ac.in/public/uploads/departments/8787aafa08f6df23fb7e650ed58d904d.pdf" },
-        { label: "CSE - DS Research Facilities", url: "https://mits.ac.in/public/uploads/departments/DS_Lab Softwares.pdf" },
-        { label: "CSE - AI and ML Research Facilities", url: "#" },
+        { label: "CSE - DS Research Facilities", url: "https://mits.ac.in/public/uploads/departments/DS_Lab%20Softwares.pdf" },
       ],
     },
     {
@@ -1669,19 +1761,19 @@ const MDRFSection = () => {
                 </div>
                 <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4 text-center">
                   <div className="border border-border rounded-xl p-4 bg-muted/20">
-                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">3,080+</p>
-                    <p className="text-sm text-muted-foreground mt-1 font-medium">Scopus Publications</p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">3,200+</p>
+                    <p className="text-sm text-muted-foreground mt-1 font-medium">SCI / Scopus Publications</p>
                   </div>
                   <div className="border border-border rounded-xl p-4 bg-muted/20">
-                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">₹18.44 Cr</p>
-                    <p className="text-sm text-muted-foreground mt-1 font-medium">Funded Research Projects</p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">₹18.46 Cr</p>
+                    <p className="text-sm text-muted-foreground mt-1 font-medium">Sanctioned Research Grants</p>
                   </div>
                   <div className="border border-border rounded-xl p-4 bg-muted/20">
-                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">200+</p>
-                    <p className="text-sm text-muted-foreground mt-1 font-medium">Patents Published & Granted</p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">364</p>
+                    <p className="text-sm text-muted-foreground mt-1 font-medium">Total IPR / Patents (118 Granted)</p>
                   </div>
                   <div className="border border-border rounded-xl p-4 bg-muted/20">
-                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">H-Index 70</p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">H-Index 75</p>
                     <p className="text-sm text-muted-foreground mt-1 font-medium">Institutional Impact</p>
                   </div>
                 </div>
@@ -2003,7 +2095,7 @@ const Research = () => {
       <Header />
       <SEO
         title="Research & Innovation at MITS Madanapalle"
-        description="MITS research: 3,085 Scopus papers, h-index 70, ₹118.44 Cr funded projects, 200+ patents, R&D cell, IPR, consultancy and MDRF."
+        description="MITS research: 3,200+ SCI/Scopus papers, H-Index 75, ₹18.46 Cr sanctioned grants, ₹1.77 Cr consultancy revenue, 364 IPR/patents, MITS-IPFC, MDRF, and WWRC."
         canonical="/research"
       />
       <main>
