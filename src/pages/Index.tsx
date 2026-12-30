@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import SEO from "@/components/SEO";
@@ -46,6 +46,29 @@ const orgSchema = {
 
 const Index = () => {
   const homeSeo = CORE_SEO_META.homepage;
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    const updateHeight = () => {
+      const h = Math.ceil(header.getBoundingClientRect().height);
+      if (h > 0) setHeaderHeight(h);
+    };
+
+    updateHeight();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(updateHeight);
+      ro.observe(header);
+      return () => ro.disconnect();
+    }
+
+    window.addEventListener("resize", updateHeight, { passive: true });
+    return () => window.removeEventListener("resize", updateHeight);
+  }, []);
+
   return (
     <div className="min-h-screen">
       <SEO
@@ -56,8 +79,12 @@ const Index = () => {
         jsonLd={orgSchema}
       />
       <Header />
-      {/* Spacer: mobile = h-16 (64px nav only), md = h-16+h-9 (100px), lg = h-20+h-9 (116px) */}
-      <div className="h-16 md:h-[100px] xl:h-[116px] shrink-0" />
+      {/* Match fixed header height across all breakpoints (65px mobile, 73px sm, 117px md, 129px lg+) so hero top is never clipped */}
+      <div
+        className="h-[65px] sm:h-[73px] md:h-[117px] lg:h-[129px] shrink-0"
+        style={headerHeight ? { height: `${headerHeight}px` } : undefined}
+        aria-hidden="true"
+      />
       <main>
         <HeroSection />
         {/* Accent ticker bar */}

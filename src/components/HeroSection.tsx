@@ -9,6 +9,8 @@ interface Slide {
   id: string;
   video?: string;
   image: string;
+  href?: string;
+  alt?: string;
   overlay?: string;
   eyebrow?: string;
   title?: string;
@@ -18,6 +20,14 @@ interface Slide {
 }
 
 const slides: Slide[] = [
+  {
+    id: "admissions-2027",
+    image: `${LOCAL_BASE}/Hero-Section/website-banner-2027.webp`,
+    href: "https://admission.mits.ac.in/",
+    alt: "Learn. Evolve. Innovate. Applications Open 2027 for UG, PG and Ph.D. at MITS Deemed University — Apply Now",
+    buttons: [],
+    align: "center",
+  },
   {
     id: "campus-welcome",
     image: `${LOCAL_BASE}/Hero-Section/campus-welcome.webp`,
@@ -315,10 +325,33 @@ const HeroSection = () => {
                   }}
                   src={s.video}
                 />
+              ) : s.href ? (
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.alt || s.eyebrow || s.title || s.id}
+                  className="block w-full h-full pointer-events-auto cursor-pointer"
+                >
+                  <img
+                    src={s.image}
+                    alt={s.alt || s.eyebrow || s.title || s.id}
+                    width={1600}
+                    height={605}
+                    loading="eager"
+                    fetchPriority={current === 0 ? "high" : "auto"}
+                    decoding={current === 0 ? "sync" : "async"}
+                    className="w-full h-full object-contain"
+                    style={{
+                      objectFit: "contain",
+                      objectPosition: "center center",
+                    }}
+                  />
+                </a>
               ) : (
                 <img
                   src={s.image}
-                  alt={s.eyebrow || s.title || s.id}
+                  alt={s.alt || s.eyebrow || s.title || s.id}
                   width={1600}
                   height={605}
                   loading="eager"
@@ -341,6 +374,9 @@ const HeroSection = () => {
 
       {/* Main content overlays */}
       <div className="absolute inset-0 z-10 flex flex-col pointer-events-none">
+        {!slide.title && (
+          <h1 className="sr-only">MITS Madanapalle – NAAC A+ Deemed University in Andhra Pradesh</h1>
+        )}
         <div className={`flex-1 flex flex-col justify-center px-4 sm:px-10 md:px-16 lg:px-24 ${contentAlign}`}>
           {/* ── Campus Life Video Slide Content ── */}
           {slide.id === "campus" && (
@@ -485,12 +521,19 @@ const HeroSection = () => {
         </div>
 
         {/* Bottom controls */}
-        <div className="relative z-20 flex items-center justify-between px-3 sm:px-6 md:px-12 pb-2 sm:pb-3 pointer-events-auto">
-          <div className="flex items-center gap-2 sm:gap-3 mx-auto">
+        <div className="relative z-20 flex items-center justify-between px-3 sm:px-6 md:px-12 pb-1.5 sm:pb-3 pointer-events-none">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 mx-auto bg-black/45 backdrop-blur-sm rounded-full px-2 sm:px-3 py-1 border border-white/15 pointer-events-auto shadow-md">
+            <button
+              onClick={prev}
+              aria-label="Previous slide"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-[#b30000] border border-white/20 hover:border-[#b30000] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shrink-0"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
             <button
               onClick={() => setIsPlaying(!isPlaying)}
               aria-label={isPlaying ? "Pause autoplay" : "Play autoplay"}
-              className="text-white/70 hover:text-[#caa74d] transition-colors p-1 focus:outline-none"
+              className="text-white/80 hover:text-[#caa74d] transition-colors p-1 focus:outline-none shrink-0"
             >
               {isPlaying ? (
                 <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -498,7 +541,7 @@ const HeroSection = () => {
                 <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               )}
             </button>
-            <div className="flex items-center gap-1 sm:gap-1.5 max-w-[70vw] overflow-x-auto no-scrollbar py-1">
+            <div className="flex items-center gap-1 sm:gap-1.5 max-w-[48vw] sm:max-w-[60vw] overflow-x-auto no-scrollbar py-0.5">
               {slides.map((_, i) => (
                 <button
                   key={i}
@@ -512,32 +555,23 @@ const HeroSection = () => {
                 />
               ))}
             </div>
+            <button
+              onClick={next}
+              aria-label="Next slide"
+              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-[#b30000] border border-white/20 hover:border-[#b30000] text-white flex items-center justify-center transition-all duration-200 hover:scale-105 shrink-0"
+            >
+              <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
           </div>
           <a
             href="#about"
             aria-label="Scroll down"
-            className="text-white/50 hover:text-[#caa74d] transition-colors hidden md:block"
+            className="text-white/50 hover:text-[#caa74d] transition-colors hidden md:block pointer-events-auto"
           >
             <ChevronDown className="w-4 h-4 md:w-5 md:h-5" />
           </a>
         </div>
       </div>
-
-      {/* Prev / Next arrows */}
-      <button
-        onClick={prev}
-        aria-label="Previous slide"
-        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 md:w-11 md:h-11 rounded-full bg-black/40 hover:bg-[#b30000] border border-white/20 hover:border-[#b30000] text-white backdrop-blur-sm flex items-center justify-center transition-all duration-200 hover:scale-105"
-      >
-        <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
-      </button>
-      <button
-        onClick={next}
-        aria-label="Next slide"
-        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 md:w-11 md:h-11 rounded-full bg-black/40 hover:bg-[#b30000] border border-white/20 hover:border-[#b30000] text-white backdrop-blur-sm flex items-center justify-center transition-all duration-200 hover:scale-105"
-      >
-        <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
-      </button>
       </div>
     </section>
   );
