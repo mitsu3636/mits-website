@@ -50,7 +50,7 @@ ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>
   Header always unset Content-Security-Policy
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://mits-cms-proxy.23691a4054.workers.dev https://engageai.mits.ac.in https://aicampus.mits.ac.in https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.curator.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.curator.io; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdn.curator.io; connect-src 'self' https://mits-cms-proxy.23691a4054.workers.dev https://engageai.mits.ac.in https://aicampus.mits.ac.in https://api.curator.io https://cdn.curator.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"

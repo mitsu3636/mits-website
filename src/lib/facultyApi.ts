@@ -133,6 +133,32 @@ export interface APIFacultyMember {
   laboratoriesHandled?: APILaboratoryHandled[];
   teamDisplayOrder?: number;
   institutionCadre?: "University" | "Autonomous" | "Both" | string;
+  status?: string;
+  employmentStatus?: string;
+  workingStatus?: string;
+  accountStatus?: string;
+  facultyStatus?: string;
+  employeeStatus?: string;
+  jobStatus?: string;
+  state?: string;
+  isActive?: boolean;
+  active?: boolean;
+  isWorking?: boolean;
+  working?: boolean;
+  isArchived?: boolean;
+  archived?: boolean;
+  isDeleted?: boolean;
+  deleted?: boolean;
+  isResigned?: boolean;
+  resigned?: boolean;
+  isTerminated?: boolean;
+  terminated?: boolean;
+  isRelieved?: boolean;
+  relieved?: boolean;
+  relievingDate?: string | null;
+  resignationDate?: string | null;
+  terminatedDate?: string | null;
+  archivedAt?: string | null;
 }
 
 export interface APIFacultyResponse {
@@ -758,10 +784,105 @@ export function compareFacultyByApiOrder(
   return nameA.localeCompare(nameB);
 }
 
+const INACTIVE_EMPLOYMENT_PATTERN =
+  /\b(resign(?:ed|ation)?|terminat(?:ed|ion)?|archiv(?:ed)?|in[\s_-]?active|reliev(?:ed)?|retir(?:ed|ement)?|departed|exited|left|separated|suspended|dismissed|deleted|disabled|blocked|non[\s_-]?working)\b/i;
+
 /**
- * Determines whether a faculty record represents teaching faculty (true) or non-teaching staff (false).
- * Enforces the strict constraint that only teaching faculty are displayed on the website.
- * Filters out administrative, technical support, clerical, attendant, and other non-teaching personnel.
+ * Determines whether a faculty record represents an active, currently working employee.
+ * Rejects resigned, terminated, archived, relieved, retired, deleted, or inactive faculty.
+ */
+export function isWorkingFaculty(
+  f?: {
+    designation?: string;
+    facultyType?: string;
+    staffType?: string;
+    type?: string;
+    category?: string;
+    cadre?: string;
+    status?: string;
+    employmentStatus?: string;
+    workingStatus?: string;
+    accountStatus?: string;
+    facultyStatus?: string;
+    employeeStatus?: string;
+    jobStatus?: string;
+    state?: string;
+    isActive?: boolean;
+    active?: boolean;
+    isWorking?: boolean;
+    working?: boolean;
+    isArchived?: boolean;
+    archived?: boolean;
+    isDeleted?: boolean;
+    deleted?: boolean;
+    isResigned?: boolean;
+    resigned?: boolean;
+    isTerminated?: boolean;
+    terminated?: boolean;
+    isRelieved?: boolean;
+    relieved?: boolean;
+    relievingDate?: string | null;
+    resignationDate?: string | null;
+    terminatedDate?: string | null;
+    archivedAt?: string | null;
+  } | null
+): boolean {
+  if (!f) return false;
+
+  if (
+    f.isActive === false ||
+    f.active === false ||
+    f.isWorking === false ||
+    f.working === false ||
+    f.isArchived === true ||
+    f.archived === true ||
+    f.isDeleted === true ||
+    f.deleted === true ||
+    f.isResigned === true ||
+    f.resigned === true ||
+    f.isTerminated === true ||
+    f.terminated === true ||
+    f.isRelieved === true ||
+    f.relieved === true
+  ) {
+    return false;
+  }
+
+  const exitDates = [f.relievingDate, f.resignationDate, f.terminatedDate, f.archivedAt];
+  if (exitDates.some((d) => typeof d === "string" && d.trim().length > 0)) {
+    return false;
+  }
+
+  const statusFields = [
+    f.status,
+    f.employmentStatus,
+    f.workingStatus,
+    f.accountStatus,
+    f.facultyStatus,
+    f.employeeStatus,
+    f.jobStatus,
+    f.state,
+    f.facultyType,
+    f.staffType,
+    f.type,
+    f.category,
+    f.cadre,
+    f.designation,
+  ];
+
+  for (const field of statusFields) {
+    if (typeof field === "string" && field.trim() && INACTIVE_EMPLOYMENT_PATTERN.test(field)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Determines whether a faculty record represents active, working teaching faculty (true)
+ * or non-teaching / lab assistant / resigned / terminated / archived staff (false).
+ * Enforces the strict constraint that only currently working teaching faculty are displayed.
  */
 export function isTeachingFaculty(
   f?: {
@@ -778,9 +899,40 @@ export function isTeachingFaculty(
     institutionCadre?: string;
     isTeaching?: boolean;
     isTeachingStaff?: boolean;
+    status?: string;
+    employmentStatus?: string;
+    workingStatus?: string;
+    accountStatus?: string;
+    facultyStatus?: string;
+    employeeStatus?: string;
+    jobStatus?: string;
+    state?: string;
+    isActive?: boolean;
+    active?: boolean;
+    isWorking?: boolean;
+    working?: boolean;
+    isArchived?: boolean;
+    archived?: boolean;
+    isDeleted?: boolean;
+    deleted?: boolean;
+    isResigned?: boolean;
+    resigned?: boolean;
+    isTerminated?: boolean;
+    terminated?: boolean;
+    isRelieved?: boolean;
+    relieved?: boolean;
+    relievingDate?: string | null;
+    resignationDate?: string | null;
+    terminatedDate?: string | null;
+    archivedAt?: string | null;
   } | null
 ): boolean {
   if (!f) return false;
+
+  // 0. Must be an active, currently working employee (exclude resigned/terminated/archived)
+  if (!isWorkingFaculty(f)) {
+    return false;
+  }
 
   // 1. Explicit boolean or type flags from live API if present
   const anyF = f as any;
@@ -807,7 +959,13 @@ export function isTeachingFaculty(
     explicitType === "administrative" ||
     explicitType === "admin" ||
     explicitType === "support" ||
-    explicitType === "staff"
+    explicitType === "staff" ||
+    explicitType === "lab" ||
+    explicitType === "lab-staff" ||
+    explicitType === "lab_staff" ||
+    explicitType === "lab staff" ||
+    explicitType === "lab assistant" ||
+    explicitType === "technical"
   ) {
     return false;
   }
@@ -890,10 +1048,16 @@ export function isTeachingFaculty(
     /\bclerk\b/i,
     /\baccountant\b/i,
     /\boffice assistant\b/i,
-    /\blab assistant\b/i,
-    /\btechnical assistant\b/i,
-    /\btechnician\b/i,
-    /\bassistant physical\s+director\b/i,
+    /\blab(?:oratory)?\s+assistants?\b/i,
+    /\blab(?:oratory)?\s+(?:technicians?|attenders?|demonstrators?|instructors?|in[\s-]?charge)\b/i,
+    /\btechnical\s+assistants?\b/i,
+    /\bteaching\s+assistants?\b/i,
+    /\btechnicians?\b/i,
+    /\blibrarian\b/i,
+    /\bdata\s+entry\b/i,
+    /\bprogrammer\b/i,
+    /\bsystem\s+admin(?:istrator)?\b/i,
+    /\bassistant\s+physical\s+director\b/i,
     /\bdriver\b/i,
     /\bsecurity\b/i,
   ];

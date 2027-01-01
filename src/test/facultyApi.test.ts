@@ -11,6 +11,7 @@ import {
   cleanInstitutionName,
   cleanDegreeName,
   formatDegreeWithInstitution,
+  isWorkingFaculty,
   isTeachingFaculty,
   getInitialFacultyData,
   sanitizeFacultyList,
@@ -377,10 +378,32 @@ describe("Faculty API & Department Segregation", () => {
       expect(isTeachingFaculty({ designation: "Clerk", department: { code: "CSE" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Accountant", department: { code: "ADMIN" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Lab Assistant", department: { code: "ECE" } })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Lab Assistants", department: { code: "PHY" } })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Laboratory Assistant", department: { code: "CHY" } })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Lab Technician", department: { code: "ME" } })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Lab Demonstrator", department: { code: "CE" } })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Technical Assistant", department: { code: "CSE" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Technician", department: { code: "EEE" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Office Assistant", department: { code: "ME" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Driver", department: { code: "ADMIN" } })).toBe(false);
       expect(isTeachingFaculty({ designation: "Security", department: { code: "ADMIN" } })).toBe(false);
+    });
+
+    it("should exclude resigned, terminated, archived, and inactive faculty so only working staff are shown", () => {
+      expect(isWorkingFaculty({ designation: "Assistant Professor", status: "Active", isActive: true })).toBe(true);
+      expect(isWorkingFaculty({ designation: "Professor", workingStatus: "Working" })).toBe(true);
+
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "CSE" }, status: "Resigned" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Associate Professor", department: { code: "ECE" }, status: "Terminated" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Professor", department: { code: "EEE" }, status: "Archived" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "ME" }, employmentStatus: "Inactive" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "CE" }, workingStatus: "Relieved" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "MCA" }, isActive: false })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "MBA" }, isArchived: true })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "CSE-AI" }, isResigned: true })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "CSE-CS" }, isTerminated: true })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor", department: { code: "CSE" }, relievingDate: "2026-01-15" })).toBe(false);
+      expect(isTeachingFaculty({ designation: "Assistant Professor (Resigned)", department: { code: "CSE" } })).toBe(false);
     });
 
     it("should return false for non-academic administrative departments regardless of designation", () => {

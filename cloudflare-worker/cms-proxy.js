@@ -155,6 +155,130 @@ let facultyCacheBody = null;
 let facultyCacheExpiry = 0;
 let facultyInFlight = null;
 
+const INACTIVE_FACULTY_RE =
+  /\b(resign(?:ed|ation)?|terminat(?:ed|ion)?|archiv(?:ed)?|in[\s_-]?active|reliev(?:ed)?|retir(?:ed|ement)?|departed|exited|left|separated|suspended|dismissed|deleted|disabled|blocked|non[\s_-]?working)\b/i;
+
+const NON_TEACHING_FACULTY_PATTERNS = [
+  /\battender\b/i,
+  /\bpeon\b/i,
+  /\bsoftware developer\b/i,
+  /\btechnology officer\b/i,
+  /\bcto\b/i,
+  /\badministration\b/i,
+  /\badministrative officer\b/i,
+  /\badmin\b/i,
+  /\bhr\b/i,
+  /\bhuman resources\b/i,
+  /\bclerk\b/i,
+  /\baccountant\b/i,
+  /\boffice assistant\b/i,
+  /\blab(?:oratory)?\s+assistants?\b/i,
+  /\blab(?:oratory)?\s+(?:technicians?|attenders?|demonstrators?|instructors?|in[\s-]?charge)\b/i,
+  /\btechnical\s+assistants?\b/i,
+  /\bteaching\s+assistants?\b/i,
+  /\btechnicians?\b/i,
+  /\blibrarian\b/i,
+  /\bdata\s+entry\b/i,
+  /\bprogrammer\b/i,
+  /\bsystem\s+admin(?:istrator)?\b/i,
+  /\bassistant\s+physical\s+director\b/i,
+  /\bdriver\b/i,
+  /\bsecurity\b/i,
+];
+
+function isWorkingTeachingFacultyRecord(rec) {
+  if (!rec || typeof rec !== "object") return false;
+  if (
+    rec.isActive === false ||
+    rec.active === false ||
+    rec.isWorking === false ||
+    rec.working === false ||
+    rec.isArchived === true ||
+    rec.archived === true ||
+    rec.isDeleted === true ||
+    rec.deleted === true ||
+    rec.isResigned === true ||
+    rec.resigned === true ||
+    rec.isTerminated === true ||
+    rec.terminated === true ||
+    rec.isRelieved === true ||
+    rec.relieved === true ||
+    rec.isTeaching === false ||
+    rec.isTeachingStaff === false
+  ) {
+    return false;
+  }
+
+  for (const d of [rec.relievingDate, rec.resignationDate, rec.terminatedDate, rec.archivedAt]) {
+    if (typeof d === "string" && d.trim().length > 0) return false;
+  }
+
+  const statusFields = [
+    rec.status,
+    rec.employmentStatus,
+    rec.workingStatus,
+    rec.accountStatus,
+    rec.facultyStatus,
+    rec.employeeStatus,
+    rec.jobStatus,
+    rec.state,
+    rec.facultyType,
+    rec.staffType,
+    rec.type,
+    rec.category,
+    rec.cadre,
+    rec.designation,
+  ];
+  for (const field of statusFields) {
+    if (typeof field === "string" && field.trim() && INACTIVE_FACULTY_RE.test(field)) {
+      return false;
+    }
+  }
+
+  const explicitType = String(
+    rec.facultyType || rec.staffType || rec.type || rec.category || rec.cadre || ""
+  )
+    .trim()
+    .toLowerCase();
+  if (
+    [
+      "non-teaching",
+      "non_teaching",
+      "non teaching",
+      "administrative",
+      "admin",
+      "support",
+      "staff",
+      "lab",
+      "lab-staff",
+      "lab_staff",
+      "lab staff",
+      "lab assistant",
+      "technical",
+    ].includes(explicitType)
+  ) {
+    return false;
+  }
+
+  const deptCode = String(rec.department?.code || "").toUpperCase().trim();
+  const deptName = String(rec.department?.name || "").toLowerCase().trim();
+  if (
+    deptCode === "ADMIN" ||
+    deptCode === "CTO" ||
+    deptCode === "TNP" ||
+    deptName.includes("central administration") ||
+    deptName.includes("cto office") ||
+    deptName.includes("administrative office") ||
+    deptName.includes("training and placement")
+  ) {
+    return false;
+  }
+
+  const desig = String(rec.designation || "").trim().toLowerCase();
+  if (!desig) return false;
+  return !NON_TEACHING_FACULTY_PATTERNS.some((pattern) => pattern.test(desig));
+}
+
 async function getFacultyProfilesBody(apiKey, cacheKeyUrl, bypassCache, ctx) {
   const now = Date.now();
   if (!bypassCache && facultyCacheBody && now < facultyCacheExpiry) {
@@ -210,7 +334,10 @@ async function getFacultyProfilesBody(apiKey, cacheKeyUrl, bypassCache, ctx) {
         try {
           const parsed = JSON.parse(rawText);
           if (parsed && Array.isArray(parsed.data)) {
-            parsed.data = parsed.data.map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
+            parsed.data = parsed.data
+              .filter(isWorkingTeachingFacultyRecord)
+              .map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
+            parsed.count = parsed.data.length;
             body = JSON.stringify(parsed);
           }
         } catch {
