@@ -79,6 +79,7 @@ describe("Security configuration invariants", () => {
     for (const rel of ["public/.htaccess", "scripts/build-hostinger.mjs"]) {
       const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
       expect(content).not.toContain("'unsafe-eval'");
+      expect(content).toContain("media-src 'self' data: blob: https:");
       expect(content).toContain("object-src 'none'");
       expect(content).toContain("max-age=31536000");
     }

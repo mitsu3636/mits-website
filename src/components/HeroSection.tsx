@@ -135,7 +135,7 @@ const slides: Slide[] = [
     id: "campus",
     video: `${BASE}Hero-Section/campuse.mp4`,
     image: `${BASE}Hero-Section/image%206.jpg`,
-    overlay: "bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.25)_50%,rgba(0,0,0,0.55)_100%)]",
+    overlay: "bg-[linear-gradient(to_bottom,rgba(0,0,0,0.62)_0%,rgba(0,0,0,0.34)_50%,rgba(0,0,0,0.65)_100%)]",
     eyebrow: "Life at MITS",
     title: "Campus Life",
     tagline: "Vibrant  •  Dynamic  •  Inspiring",
@@ -287,9 +287,9 @@ const HeroSection = () => {
       ref={sectionRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full overflow-hidden bg-slate-950"
+      className="relative w-full overflow-hidden bg-background"
     >
-      <div className="relative mx-auto overflow-hidden hero-section bg-slate-950">
+      <div className="relative w-full overflow-hidden hero-section">
       {/* Active slide only: prevents browser from downloading all 16 external banners + 17.8MB video on initial load */}
       <AnimatePresence mode="sync" initial={false}>
         {(() => {
@@ -297,7 +297,7 @@ const HeroSection = () => {
           return (
             <motion.div
               key={s.id}
-              className="absolute inset-0 bg-slate-950 flex items-center justify-center overflow-hidden"
+              className="absolute inset-0 flex items-center justify-center overflow-hidden"
               initial={{ opacity: 0.4 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -310,8 +310,13 @@ const HeroSection = () => {
                   loop={false}
                   muted
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   poster={s.image}
+                  onCanPlay={(e) => {
+                    if (isPlaying && isVisible && isTabVisible) {
+                      e.currentTarget.play().catch(() => {});
+                    }
+                  }}
                   className="w-full h-full object-cover"
                   style={{
                     objectFit: "cover",
@@ -341,9 +346,9 @@ const HeroSection = () => {
                     loading="eager"
                     fetchPriority={current === 0 ? "high" : "auto"}
                     decoding={current === 0 ? "sync" : "async"}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                     style={{
-                      objectFit: "contain",
+                      objectFit: "cover",
                       objectPosition: "center center",
                     }}
                   />
@@ -357,9 +362,9 @@ const HeroSection = () => {
                   loading="eager"
                   fetchPriority={current === 0 ? "high" : "auto"}
                   decoding={current === 0 ? "sync" : "async"}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-cover"
                   style={{
-                    objectFit: "contain",
+                    objectFit: "cover",
                     objectPosition: "center center",
                   }}
                 />
@@ -385,7 +390,7 @@ const HeroSection = () => {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="font-body font-semibold text-[#caa74d] tracking-[0.18em] uppercase text-[10px] sm:text-xs md:text-sm mb-1.5 sm:mb-3"
+                className="font-body font-semibold text-[#caa74d] tracking-[0.18em] uppercase text-[10px] sm:text-xs md:text-sm mb-1.5 sm:mb-3 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
               >
                 Life at MITS
               </motion.p>
@@ -393,7 +398,7 @@ const HeroSection = () => {
                 initial={{ opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
-                className="font-display font-bold text-white leading-[1.05] mb-1.5 sm:mb-3 md:mb-4"
+                className="font-display font-bold text-white leading-[1.05] mb-1.5 sm:mb-3 md:mb-4 drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
                 style={{ fontSize: "clamp(1.5rem, 5vw, 4.5rem)" }}
               >
                 Campus Life
@@ -402,7 +407,7 @@ const HeroSection = () => {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.1 }}
-                className="font-body text-white/80 text-xs sm:text-base md:text-lg font-light mb-3 tracking-wide"
+                className="font-body text-white/90 text-xs sm:text-base md:text-lg font-light mb-3 tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
               >
                 Vibrant &bull; Dynamic &bull; Inspiring
               </motion.p>

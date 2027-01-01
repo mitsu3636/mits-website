@@ -8,10 +8,9 @@ html, body, #root {
   max-width: 100vw;
 }
 
-/* Hero section: 1600x605 official banner size on desktop, preserving exact 1600:605 ratio across all devices */
+/* Hero section: full-width responsive container preserving exact 1600:605 banner aspect ratio without sidebars or cropping */
 .hero-section {
   width: 100%;
-  max-width: 1600px;
   aspect-ratio: 1600 / 605;
   height: auto;
 }
