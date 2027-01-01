@@ -8,7 +8,7 @@ const LOCAL_BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 interface Slide {
   id: string;
   video?: string;
-  image: string;
+  image?: string;
   href?: string;
   alt?: string;
   overlay?: string;
@@ -134,7 +134,6 @@ const slides: Slide[] = [
   {
     id: "campus",
     video: `${BASE}Hero-Section/campuse.mp4`,
-    image: `${BASE}Hero-Section/image%206.jpg`,
     overlay: "bg-[linear-gradient(to_bottom,rgba(0,0,0,0.62)_0%,rgba(0,0,0,0.34)_50%,rgba(0,0,0,0.65)_100%)]",
     eyebrow: "Life at MITS",
     title: "Campus Life",
@@ -257,11 +256,12 @@ const HeroSection = () => {
   useEffect(() => {
     const nextIdx = (current + 1) % slides.length;
     const nextSlide = slides[nextIdx];
-    if (!nextSlide || nextSlide.video) return;
+    if (!nextSlide || nextSlide.video || !nextSlide.image) return;
+    const nextImage = nextSlide.image;
     const timer = setTimeout(() => {
       const img = new Image();
       img.decoding = "async";
-      img.src = nextSlide.image;
+      img.src = nextImage;
     }, current === 0 ? 1800 : 300);
     return () => clearTimeout(timer);
   }, [current]);
@@ -311,13 +311,13 @@ const HeroSection = () => {
                   muted
                   playsInline
                   preload="auto"
-                  poster={s.image}
+                  {...(s.image ? { poster: s.image } : {})}
                   onCanPlay={(e) => {
                     if (isPlaying && isVisible && isTabVisible) {
                       e.currentTarget.play().catch(() => {});
                     }
                   }}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover bg-[#071525]"
                   style={{
                     objectFit: "cover",
                     objectPosition: "center center",
@@ -330,7 +330,7 @@ const HeroSection = () => {
                   }}
                   src={s.video}
                 />
-              ) : s.href ? (
+              ) : s.href && s.image ? (
                 <a
                   href={s.href}
                   target="_blank"
@@ -353,7 +353,7 @@ const HeroSection = () => {
                     }}
                   />
                 </a>
-              ) : (
+              ) : s.image ? (
                 <img
                   src={s.image}
                   alt={s.alt || s.eyebrow || s.title || s.id}
@@ -368,7 +368,7 @@ const HeroSection = () => {
                     objectPosition: "center center",
                   }}
                 />
-              )}
+              ) : null}
               {s.overlay ? (
                 <div className={`absolute inset-0 ${s.overlay}`} />
               ) : null}
