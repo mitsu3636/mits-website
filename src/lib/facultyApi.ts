@@ -725,6 +725,11 @@ const CACHE_KEY = "mits_faculty_api_cache_v11";
 const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v11";
 const isLocalEnv = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 const CACHE_TTL_MS = isLocalEnv ? 1000 * 5 : 1000 * 15; // 15s max cache TTL ensures live CMS updates reflect almost immediately without stale cache
+const FACULTY_FETCH_TIMEOUT_MS = 15000;
+const STATIC_FALLBACK_TIMEOUT_MS = 8000;
+let memoryFacultyCache: APIFacultyMember[] | null = null;
+let memoryFacultyCacheTime = 0;
+let inFlightFacultyFetch: Promise<APIFacultyMember[]> | null = null;
 
 /**
  * Orders faculty members strictly by API teamDisplayOrder ascending (where present),
@@ -1048,86 +1053,114 @@ export function getInitialFacultyData(): APIFacultyMember[] {
  * Fetches all faculty profiles from the live API with caching and fallback
  */
 export async function fetchFacultyProfiles(forceRefresh = false): Promise<APIFacultyMember[]> {
-  // 1. Check client-side localStorage cache if available
-  if (!forceRefresh && typeof window !== "undefined") {
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      const cacheTime = localStorage.getItem(CACHE_TIME_KEY);
-      if (cached && cacheTime && Date.now() - parseInt(cacheTime, 10) < CACHE_TTL_MS) {
-        const parsed = JSON.parse(cached) as APIFacultyMember[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return sanitizeFacultyList(parsed);
+  // 1. Check in-memory and client-side localStorage caches if available
+  if (!forceRefresh) {
+    if (memoryFacultyCache && memoryFacultyCache.length > 0 && Date.now() - memoryFacultyCacheTime < CACHE_TTL_MS) {
+      return sanitizeFacultyList(memoryFacultyCache);
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        const cacheTime = localStorage.getItem(CACHE_TIME_KEY);
+        if (cached && cacheTime && Date.now() - parseInt(cacheTime, 10) < CACHE_TTL_MS) {
+          const parsed = JSON.parse(cached) as APIFacultyMember[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const cleaned = sanitizeFacultyList(parsed);
+            memoryFacultyCache = cleaned;
+            memoryFacultyCacheTime = Date.now();
+            return cleaned;
+          }
         }
+      } catch {
+        // ignore storage access error
       }
-    } catch {
-      // ignore storage access error
+    }
+    if (inFlightFacultyFetch) {
+      return inFlightFacultyFetch;
     }
   }
 
-  // 2. Determine fetch endpoint (local dev proxy vs production server-side proxy) with cache-busting
+  // 2. Determine fetch endpoint (local dev proxy vs production server-side proxy).
   // No API key is stored in or sent from the browser; the server-side proxy attaches x-api-key securely.
+  // Only bypass Cloudflare edge cache when forceRefresh is explicitly requested so normal page loads hit edge cache.
   const isLocal = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
   const baseEndpoint = isLocal ? "/faculty-api/v1/faculty/public-profiles" : FACULTY_API_URL;
-  const endpoint = `${baseEndpoint}${baseEndpoint.includes("?") ? "&" : "?"}_t=${Date.now()}`;
+  const endpoint = forceRefresh
+    ? `${baseEndpoint}${baseEndpoint.includes("?") ? "&" : "?"}_t=${Date.now()}`
+    : baseEndpoint;
 
   const saveAndReturn = (list: APIFacultyMember[]): APIFacultyMember[] => {
     const cleaned = sanitizeFacultyList(list);
+    memoryFacultyCache = cleaned;
+    memoryFacultyCacheTime = Date.now();
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(cleaned));
         localStorage.setItem(CACHE_TIME_KEY, String(Date.now()));
       } catch {
-        // storage limit or disabled
+        // storage limit or disabled (~6.1MB payload may exceed 5MB localStorage quota; memory cache still holds it)
       }
     }
     return cleaned;
   };
 
-  try {
+  const runFetch = async (): Promise<APIFacultyMember[]> => {
     const controller = new AbortController();
-    // 4.5s timeout prevents sluggish UI when origin database is experiencing latency
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    // 15s timeout allows the ~6.1MB live payload to complete cleanly even on slower mobile/campus networks
+    const timeoutId = setTimeout(() => controller.abort(), FACULTY_FETCH_TIMEOUT_MS);
 
-    const res = await fetch(endpoint, {
-      method: "GET",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-      },
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const json = (await res.json()) as APIFacultyResponse;
-      if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-        return saveAndReturn(json.data);
-      }
-    }
-  } catch {
-    // Proxy request failed or timed out, continue to static synced JSON / bundled fallback
-  }
-
-  // 3. Fallback to CI build-synced static snapshot (if generated via GitHub Actions secret)
-  if (typeof window !== "undefined") {
     try {
-      const baseUrl = import.meta.env.BASE_URL || "/";
-      const staticRes = await fetch(`${baseUrl.replace(/\/$/, "")}/data/faculty-profiles.json?_t=${Date.now()}`, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(3000),
+      const res = await fetch(endpoint, {
+        method: "GET",
+        cache: forceRefresh ? "no-store" : "default",
+        headers: {
+          Accept: "application/json",
+        },
+        signal: controller.signal,
       });
-      if (staticRes.ok) {
-        const json = (await staticRes.json()) as APIFacultyResponse;
+
+      if (res.ok) {
+        const json = (await res.json()) as APIFacultyResponse;
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           return saveAndReturn(json.data);
         }
       }
     } catch {
-      // Static snapshot not present or unreachable
+      // Proxy request failed or timed out, continue to static synced JSON / bundled fallback
+    } finally {
+      clearTimeout(timeoutId);
     }
+
+    // 3. Fallback to CI build-synced static snapshot (if generated via GitHub Actions secret)
+    if (typeof window !== "undefined") {
+      try {
+        const baseUrl = import.meta.env.BASE_URL || "/";
+        const staticUrl = `${baseUrl.replace(/\/$/, "")}/data/faculty-profiles.json${forceRefresh ? `?_t=${Date.now()}` : ""}`;
+        const staticRes = await fetch(staticUrl, {
+          cache: forceRefresh ? "no-store" : "default",
+          signal: AbortSignal.timeout(STATIC_FALLBACK_TIMEOUT_MS),
+        });
+        if (staticRes.ok) {
+          const json = (await staticRes.json()) as APIFacultyResponse;
+          if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+            return saveAndReturn(json.data);
+          }
+        }
+      } catch {
+        // Static snapshot not present or unreachable
+      }
+    }
+
+    // 4. Fallback to bundled fallback snapshot
+    return getInitialFacultyData();
+  };
+
+  if (forceRefresh) {
+    return runFetch();
   }
 
-  // 4. Fallback to bundled fallback snapshot
-  return getInitialFacultyData();
+  inFlightFacultyFetch = runFetch().finally(() => {
+    inFlightFacultyFetch = null;
+  });
+  return inFlightFacultyFetch;
 }

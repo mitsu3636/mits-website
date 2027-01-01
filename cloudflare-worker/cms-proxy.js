@@ -150,6 +150,102 @@ let allEventsCacheBody = null;
 let allEventsCacheExpiry = 0;
 let allEventsInFlight = null;
 
+const FACULTY_CACHE_TTL_MS = 60_000; // 60s isolate + edge cache for ~6.1MB public-profiles payload
+let facultyCacheBody = null;
+let facultyCacheExpiry = 0;
+let facultyInFlight = null;
+
+async function getFacultyProfilesBody(apiKey, cacheKeyUrl, bypassCache, ctx) {
+  const now = Date.now();
+  if (!bypassCache && facultyCacheBody && now < facultyCacheExpiry) {
+    return {
+      status: 200,
+      body: facultyCacheBody,
+      contentType: "application/json; charset=utf-8",
+      cacheState: "ISOLATE-HIT",
+    };
+  }
+
+  const edgeCache = typeof caches !== "undefined" ? caches.default : null;
+  const edgeCacheKey = new Request(cacheKeyUrl, { method: "GET" });
+
+  if (!bypassCache && edgeCache) {
+    try {
+      const cachedRes = await edgeCache.match(edgeCacheKey);
+      if (cachedRes) {
+        const cachedText = await cachedRes.text();
+        facultyCacheBody = cachedText;
+        facultyCacheExpiry = Date.now() + FACULTY_CACHE_TTL_MS;
+        return {
+          status: cachedRes.status,
+          body: cachedText,
+          contentType: cachedRes.headers.get("content-type") || "application/json; charset=utf-8",
+          cacheState: "EDGE-HIT",
+        };
+      }
+    } catch {
+      // Ignore edge cache read failures and continue to upstream
+    }
+  }
+
+  if (facultyInFlight) {
+    return facultyInFlight;
+  }
+
+  facultyInFlight = (async () => {
+    try {
+      const upstreamRes = await fetch(FACULTY_ORIGIN + FACULTY_BASE + "/public-profiles", {
+        method: "GET",
+        headers: {
+          "x-api-key": apiKey,
+          "Accept": "application/json",
+          "User-Agent": "MITS-Cloudflare-Proxy/1.0",
+        },
+      });
+      const rawText = await upstreamRes.text();
+      let body = rawText;
+      const contentType = upstreamRes.headers.get("content-type") || "application/json; charset=utf-8";
+
+      if (upstreamRes.ok) {
+        try {
+          const parsed = JSON.parse(rawText);
+          if (parsed && Array.isArray(parsed.data)) {
+            parsed.data = parsed.data.map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
+            body = JSON.stringify(parsed);
+          }
+        } catch {
+          // Keep raw response if non-JSON
+        }
+
+        facultyCacheBody = body;
+        facultyCacheExpiry = Date.now() + FACULTY_CACHE_TTL_MS;
+
+        if (edgeCache) {
+          const cacheRes = new Response(body, {
+            status: 200,
+            headers: {
+              "Content-Type": contentType,
+              "Cache-Control": "public, max-age=60, s-maxage=120",
+            },
+          });
+          const putPromise = edgeCache.put(edgeCacheKey, cacheRes).catch(() => {});
+          if (ctx && typeof ctx.waitUntil === "function") {
+            ctx.waitUntil(putPromise);
+          } else {
+            await putPromise;
+          }
+        }
+      }
+
+      return { status: upstreamRes.status, body, contentType, cacheState: "MISS" };
+    } finally {
+      facultyInFlight = null;
+    }
+  })();
+
+  return facultyInFlight;
+}
+
 async function handleAllEvents() {
   const now = Date.now();
   if (allEventsCacheBody && now < allEventsCacheExpiry) {
@@ -247,7 +343,7 @@ async function handleAllEvents() {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const corsOrigin = getCorsOrigin(request);
 
@@ -291,35 +387,22 @@ export default {
         return new Response("Not Found", { status: 404 });
       }
 
+      const bypassCache = url.searchParams.has("_t");
       try {
-        const upstreamRes = await fetch(FACULTY_ORIGIN + FACULTY_BASE + subPath, {
-          method: "GET",
+        const result = await getFacultyProfilesBody(
+          apiKey,
+          `${url.origin}/faculty/public-profiles`,
+          bypassCache,
+          ctx
+        );
+        return new Response(result.body, {
+          status: result.status,
           headers: {
-            "x-api-key": apiKey,
-            "Accept": "application/json",
-            "User-Agent": "MITS-Cloudflare-Proxy/1.0",
-          },
-        });
-        const rawText = await upstreamRes.text();
-        let body = rawText;
-        if (upstreamRes.ok) {
-          try {
-            const parsed = JSON.parse(rawText);
-            if (parsed && Array.isArray(parsed.data)) {
-              parsed.data = parsed.data.map(({ tenth: _tenth, twelfth: _twelfth, ...rest }) => rest);
-              body = JSON.stringify(parsed);
-            }
-          } catch {
-            // Keep raw response if non-JSON
-          }
-        }
-        return new Response(body, {
-          status: upstreamRes.status,
-          headers: {
-            "Content-Type": upstreamRes.headers.get("content-type") || "application/json; charset=utf-8",
+            "Content-Type": result.contentType,
             "Access-Control-Allow-Origin": corsOrigin,
             "Vary": "Origin",
-            "Cache-Control": "public, max-age=60",
+            "Cache-Control": "public, max-age=60, s-maxage=120",
+            "X-Proxy-Cache": result.cacheState,
           },
         });
       } catch (err) {
