@@ -418,6 +418,10 @@ describe("Faculty API & Department Segregation", () => {
       expect(initial.some((f) => f.fullName.toLowerCase().includes("bhargavi m"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("manju rani"))).toBe(false);
       expect(initial.some((f) => f.fullName.toLowerCase().includes("sai anusha"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("darshan b v"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("manoj kumar s"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("charan kumar"))).toBe(false);
+      expect(initial.some((f) => f.fullName.toLowerCase().includes("anandakumar v"))).toBe(false);
     });
 
     it("must strip erroneous Dr. prefix and (Ph.D.) PG tag for Pursuing Ph.D. faculty, and never truncate names in UI", () => {

@@ -163,88 +163,69 @@ async function handleAllEvents() {
     try {
       const eventMap = new Map();
 
-      const results = await Promise.all(
-        ALL_DEPT_CODES.map(async (d) => {
-          try {
-            const text = await cmsRequest(`${CMS_BASE}/events.php?dept=${encodeURIComponent(d)}`);
-            const json = JSON.parse(text);
-            return json.success ? (json.events || []) : [];
-          } catch {
-            return [];
+      // Prime InfinityFree AES cookie once sequentially before parallel batch
+      // to stay well under Cloudflare Workers' 50-subrequest per-invocation limit.
+      const addEventsFromText = (text) => {
+        try {
+          const json = JSON.parse(text);
+          const list = json.success ? (json.events || []) : [];
+          for (const ev of list) {
+            if (ev && typeof ev.id === "number") eventMap.set(ev.id, ev);
           }
-        })
-      );
+        } catch {}
+      };
 
-      for (const list of results) {
-        for (const ev of list) {
-          if (ev && typeof ev.id === "number") eventMap.set(ev.id, ev);
-        }
-      }
+      try {
+        const firstText = await cmsRequest(`${CMS_BASE}/events.php?dept=${encodeURIComponent(ALL_DEPT_CODES[0])}`);
+        addEventsFromText(firstText);
+      } catch {}
 
       await Promise.all(
-        STANDALONE_EVENT_IDS.map(async (id) => {
-          if (!eventMap.has(id)) {
-            try {
-              const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
-              const json = JSON.parse(text);
-              if (json.success && json.event) {
-                const e = json.event;
-                eventMap.set(id, {
-                  id: e.id,
-                  title: e.title,
-                  date: e.date || e.from_date,
-                  from_date: e.from_date,
-                  to_date: e.to_date,
-                  type: e.type || e.event_type,
-                  event_type: e.event_type || e.type,
-                  venue: e.venue,
-                  department: e.department,
-                  description: e.description,
-                  poster: e.poster || null,
-                });
-              }
-            } catch {}
-          }
+        ALL_DEPT_CODES.slice(1).map(async (d) => {
+          try {
+            const text = await cmsRequest(`${CMS_BASE}/events.php?dept=${encodeURIComponent(d)}`);
+            addEventsFromText(text);
+          } catch {}
         })
       );
 
-      // Dynamic discovery: probe gap IDs and forward window up to maxId + 15
+      const probeIds = [];
+      for (const id of STANDALONE_EVENT_IDS) {
+        if (!eventMap.has(id)) probeIds.push(id);
+      }
       const existingIds = Array.from(eventMap.keys());
       if (existingIds.length > 0) {
         const maxId = Math.max(...existingIds);
-        const candidateIds = [];
-        for (let id = 1; id <= maxId + 15; id++) {
-          if (!eventMap.has(id)) candidateIds.push(id);
-        }
-        const BATCH_SIZE = 15;
-        for (let i = 0; i < candidateIds.length; i += BATCH_SIZE) {
-          const batch = candidateIds.slice(i, i + BATCH_SIZE);
-          await Promise.all(
-            batch.map(async (id) => {
-              try {
-                const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
-                const json = JSON.parse(text);
-                if (json.success && json.event && json.event.id) {
-                  const e = json.event;
-                  eventMap.set(e.id, {
-                    id: e.id,
-                    title: e.title,
-                    date: e.date || e.from_date,
-                    from_date: e.from_date,
-                    to_date: e.to_date,
-                    type: e.type || e.event_type,
-                    event_type: e.event_type || e.type,
-                    venue: e.venue,
-                    department: e.department,
-                    description: e.description,
-                    poster: e.poster || null,
-                  });
-                }
-              } catch {}
-            })
-          );
+        for (let id = maxId + 1; id <= maxId + 5; id++) {
+          if (!eventMap.has(id) && !probeIds.includes(id)) probeIds.push(id);
         }
       }
+
+      // Cap detail probes so total Worker subrequests remain safely below 50
+      await Promise.all(
+        probeIds.slice(0, 18).map(async (id) => {
+          try {
+            const text = await cmsRequest(`${CMS_BASE}/event_detail.php?id=${id}`);
+            const json = JSON.parse(text);
+            if (json.success && json.event && json.event.id) {
+              const e = json.event;
+              eventMap.set(e.id, {
+                id: e.id,
+                title: e.title,
+                date: e.date || e.from_date,
+                from_date: e.from_date,
+                to_date: e.to_date,
+                type: e.type || e.event_type,
+                event_type: e.event_type || e.type,
+                venue: e.venue,
+                department: e.department,
+                description: e.description,
+                poster: e.poster || null,
+              });
+            }
+          } catch {}
+        })
+      );
 
       const events = Array.from(eventMap.values()).sort((a, b) => {
         const da = a.from_date || a.date || "";
@@ -454,30 +435,34 @@ export default {
         const cache = typeof caches !== "undefined" ? caches.default : null;
         const cacheKey = new Request(url.origin + "/_cache/all_events_v1");
         if (cache) {
-          const cachedResp = await cache.match(cacheKey);
-          if (cachedResp) {
-            return new Response(cachedResp.body, {
-              status: 200,
-              headers: {
-                "Content-Type": "application/json; charset=utf-8",
-                "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-                "Vary": "Origin",
-                "Cache-Control": "public, max-age=300",
-              },
-            });
-          }
+          try {
+            const cachedResp = await cache.match(cacheKey);
+            if (cachedResp) {
+              return new Response(cachedResp.body, {
+                status: 200,
+                headers: {
+                  "Content-Type": "application/json; charset=utf-8",
+                  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+                  "Vary": "Origin",
+                  "Cache-Control": "public, max-age=300",
+                },
+              });
+            }
+          } catch {}
         }
         const body = await handleAllEvents();
         if (cache) {
-          await cache.put(
-            cacheKey,
-            new Response(body, {
-              headers: {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "public, max-age=300",
-              },
-            })
-          );
+          try {
+            await cache.put(
+              cacheKey,
+              new Response(body, {
+                headers: {
+                  "Content-Type": "application/json; charset=utf-8",
+                  "Cache-Control": "public, max-age=300",
+                },
+              })
+            );
+          } catch {}
         }
         return new Response(body, {
           status: 200,

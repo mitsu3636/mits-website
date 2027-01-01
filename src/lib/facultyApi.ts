@@ -721,8 +721,8 @@ export function apiFacultyToFacultyProfile(f: APIFacultyMember): FacultyProfile 
   };
 }
 
-const CACHE_KEY = "mits_faculty_api_cache_v10";
-const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v10";
+const CACHE_KEY = "mits_faculty_api_cache_v11";
+const CACHE_TIME_KEY = "mits_faculty_api_cache_time_v11";
 const isLocalEnv = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 const CACHE_TTL_MS = isLocalEnv ? 1000 * 5 : 1000 * 15; // 15s max cache TTL ensures live CMS updates reflect almost immediately without stale cache
 
@@ -807,6 +807,23 @@ export function isTeachingFaculty(
     return false;
   }
 
+  // 1b. Exclude Placement trainers & departed/non-department accounts misassigned in EngageAI
+  const recId = (anyF._id || "").toString().trim();
+  const recEmail = (f.email || "").toLowerCase().trim();
+  const recCleanName = cleanFacultyName(f.fullName || f.name || "").toLowerCase();
+  if (
+    recId === "6a8d01f94a60b7dd6ea7a3f1" ||
+    recEmail === "darshanbv@mits.ac.in" ||
+    recId === "6a8d01f64a60b7dd6ea7a3ef" ||
+    recEmail === "anandakumarv@mits.ac.in" ||
+    recId === "6ae98d5587a2f267b2162bda" ||
+    recEmail === "charang@mits.ac.in" ||
+    recEmail === "manojkumars@mits.ac.in" ||
+    (recCleanName === "manoj kumar s" && (f.department?.code || "").toUpperCase().trim() === "ME")
+  ) {
+    return false;
+  }
+
   // 2. Department check: non-academic administrative departments
   const deptCode = (f.department?.code || "").toUpperCase().trim();
   const deptName = (f.department?.name || "").toLowerCase().trim();
@@ -845,7 +862,7 @@ export function isTeachingFaculty(
       anyRec.academicAdministrationRoles?.length ||
       anyRec.specialization?.length
     );
-    if (!hasPhoto && !hasEducation && !hasActivity) {
+    if ((!hasPhoto || anyRec.teamDisplayOrder === 999) && !hasEducation && !hasActivity) {
       return false;
     }
   }
@@ -992,6 +1009,16 @@ export function sanitizeFacultyList(list: APIFacultyMember[]): APIFacultyMember[
         if (designation === "Controller of Examination" || !designation) {
           designation = "Assistant Professor & Controller of Examination";
         }
+      }
+
+      // 10. Placement / Training faculty kept under TNP instead of academic departments
+      if (
+        f._id === "6a8d01f94a60b7dd6ea7a3f1" ||
+        email === "darshanbv@mits.ac.in" ||
+        f._id === "6a8d01f64a60b7dd6ea7a3ef" ||
+        email === "anandakumarv@mits.ac.in"
+      ) {
+        department = { _id: "6b1930cd7c5ee6e3c45a57f8", code: "TNP", name: "TRAINING AND PLACEMENT" };
       }
 
       const { tenth: _tenth, twelfth: _twelfth, ...rest } = f;
