@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { gallery3Images } from "@/data/galleryData/gallery3";
 
 const BASE = "https://mits.edu/";
 
@@ -218,7 +219,7 @@ const campusImages: Record<string, string> = {
   "digital-library": `${BASE}infrastructure/labs-library/lab-9.JPG`,
   radio:          `${BASE}infrastructure/radio-station/radio-1.JPG`,
   "aicte-idea":   `${BASE}infrastructure/aicte-lab/aicte-1.JPG`,
-  computer:       `${BASE}infrastructure/labs-library/lab-1.JPG`,
+  computer:       gallery3Images[0],
   "comm-lab":     `${BASE}infrastructure/labs-library/lab-7.JPG`,
   hero:           `${BASE}gallery/main entrance.JPG`,
 };
@@ -294,14 +295,10 @@ const galleryImages: Record<string, { src: string; alt: string }[]> = {
     { src: `${BASE}infrastructure/aicte-lab/aicte-4.JPG`, alt: "3D Printing Station" },
     { src: `${BASE}infrastructure/aicte-lab/aicte-5.JPG`, alt: "Workshop Space" },
   ],
-  computer: [
-    { src: `${BASE}infrastructure/labs-library/lab-1.JPG`, alt: "Computer Lab - View 1" },
-    { src: `${BASE}infrastructure/labs-library/lab-2.JPG`, alt: "Computer Lab - View 2" },
-    { src: `${BASE}infrastructure/labs-library/lab-3.JPG`, alt: "High-Performance Computing" },
-    { src: `${BASE}infrastructure/labs-library/lab-4.JPG`, alt: "Server Room" },
-    { src: `${BASE}infrastructure/labs-library/lab-5.JPG`, alt: "Computing Infrastructure" },
-    { src: `${BASE}infrastructure/labs-library/lab-6.JPG`, alt: "Lab Equipment" },
-  ],
+  computer: gallery3Images.map((src, idx) => ({
+    src,
+    alt: `MITS Laboratory & Computing Facility - View ${idx + 1}`,
+  })),
   "comm-lab": [
     { src: `${BASE}infrastructure/labs-library/lab-7.JPG`, alt: "Communication Lab - View 1" },
     { src: `${BASE}infrastructure/labs-library/lab-8.JPG`, alt: "Language Lab Terminals" },

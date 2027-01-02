@@ -30,42 +30,56 @@ const galleries = [
 const getFriendlyTitle = (url: string) => {
   const filename = url.substring(url.lastIndexOf("/") + 1).split(".")[0];
   const decoded = decodeURIComponent(filename);
-  
-  if (decoded.toLowerCase().includes("ashv")) return "ASHV Cultural Festival";
-  if (decoded.toLowerCase().includes("nss")) return "NSS Community Service";
-  if (decoded.toLowerCase().includes("ncc")) return "NCC Cadet Activity";
-  if (decoded.toLowerCase().includes("sports") || decoded.toLowerCase().includes("ground")) return "Sports Ground & Activities";
-  if (decoded.toLowerCase().includes("gym")) return "Campus Gymnasium";
-  if (decoded.toLowerCase().includes("lib") || decoded.toLowerCase().includes("library")) return "Central Library Facility";
-  if (decoded.toLowerCase().includes("hostel")) return "Campus Residential Complex";
-  if (decoded.toLowerCase().includes("mess")) return "Campus Dining Hall";
-  if (decoded.toLowerCase().includes("canteen")) return "Campus Canteen Dining";
-  if (decoded.toLowerCase().includes("seminar") || decoded.toLowerCase().includes("workshop")) return "Academic Seminar Hall";
-  if (decoded.toLowerCase().includes("auditorium")) return "MITS Main Auditorium";
-  if (decoded.toLowerCase().includes("block")) return `${decoded.replace(/[-_]/g, " ")} Block`;
-  if (decoded.toLowerCase().startsWith("hl-")) return "Campus Life Activity";
-  if (decoded.toLowerCase().includes("wifi")) return "Wi-Fi Hub & Connectivity";
-  if (decoded.toLowerCase().includes("dji")) return "MITS Campus Aerial View";
-  if (decoded.toLowerCase().includes("whatsapp image")) return "MITS Campus Event Activity";
-  if (decoded.toLowerCase().includes("alumni")) return "Alumni Reunion Meet";
-  
+  const lower = decoded.toLowerCase();
+
+  if (/^[0-9a-f]{24,}$/i.test(decoded)) return "MITS Research & Laboratory Facility";
+  if (lower.includes("ashv")) return "ASHV Cultural Festival";
+  if (lower.includes("nss")) return "NSS Community Service";
+  if (lower.includes("ncc")) return "NCC Cadet Activity";
+  if (lower.includes("sports") || lower.includes("ground")) return "Sports Ground & Activities";
+  if (lower.includes("gym")) return "Campus Gymnasium";
+  if (lower.includes("lib") || lower.includes("library")) return "Central Library Facility";
+  if (lower.includes("hostel")) return "Campus Residential Complex";
+  if (lower.includes("mess")) return "Campus Dining Hall";
+  if (lower.includes("canteen")) return "Campus Canteen Dining";
+  if (lower.includes("seminar") || lower.includes("workshop")) return "Academic Seminar Hall";
+  if (lower.includes("auditorium")) return "MITS Main Auditorium";
+  if (lower.includes("innovation cell")) return "Innovation Cell Laboratory";
+  if (/^civil\d*$/i.test(lower)) return "Civil Engineering Laboratory";
+  if (/^ece\d*$/i.test(lower)) return "ECE Laboratory Facility";
+  if (/^rme\d*$/i.test(lower)) return "Mechanical & RME Laboratory";
+  if (/^l\d+$/i.test(lower)) return "MITS Academic Laboratory";
+  if (/^(?:wb|sb|ib|ebc?|gen)[-\s]*\d+/i.test(lower)) return "MITS Block Laboratory";
+  if (lower.includes("block")) return `${decoded.replace(/[-_]/g, " ")} Block`;
+  if (lower.startsWith("hl-")) return "Campus Life Activity";
+  if (lower.includes("wifi")) return "Wi-Fi Hub & Connectivity";
+  if (lower.includes("dji")) return "MITS Campus Aerial View";
+  if (lower.includes("whatsapp image")) return "MITS Campus Event Activity";
+  if (lower.includes("alumni")) return "Alumni Reunion Meet";
+
   return decoded.replace(/[-_]/g, " ").replace(/\d+/g, "").trim() || "MITS Campus Photograph";
 };
 
 const getLocalUrl = (url: string) => {
   if (!url) return "";
-  if (url.startsWith("https://mits.edu/")) return url;
   if (url.startsWith("http://") || url.startsWith("https://")) {
-    const filename = encodeURIComponent(url.substring(url.lastIndexOf("/") + 1));
-    return `https://mits.edu/gallery/${filename}`;
+    return url.includes("%") ? url : encodeURI(url);
   }
   if (url.startsWith("/gallery/")) {
-    return `https://mits.edu${url}`;
+    return encodeURI(`https://mits.edu${url}`);
   }
   if (url.startsWith("gallery/")) {
-    return `https://mits.edu/${url}`;
+    return encodeURI(`https://mits.edu/${url}`);
   }
   return url;
+};
+
+const getFallbackGalleryUrl = (src: string) => {
+  if (src.startsWith("https://mits.edu/gallery/")) {
+    const filename = src.slice("https://mits.edu/gallery/".length);
+    return `https://mits.ac.in/public/uploads/gallery/${filename}`;
+  }
+  return "";
 };
 
 const Gallery = () => {
@@ -244,9 +258,18 @@ const Gallery = () => {
 
                         <img
                           src={getLocalUrl(imgUrl)}
-                          alt="MITS Gallery"
+                          alt={getFriendlyTitle(imgUrl)}
                           loading="lazy"
                           onLoad={() => setLoadedImages((prev) => ({ ...prev, [uniqueKey]: true }))}
+                          onError={(e) => {
+                            const fallback = getFallbackGalleryUrl(e.currentTarget.src);
+                            if (fallback && !e.currentTarget.dataset.fallbackApplied) {
+                              e.currentTarget.dataset.fallbackApplied = "1";
+                              e.currentTarget.src = fallback;
+                              return;
+                            }
+                            setLoadedImages((prev) => ({ ...prev, [uniqueKey]: true }));
+                          }}
                           className={`w-full h-full object-cover transition-transform duration-500 hover:scale-105 ${
                             loadedImages[uniqueKey] ? "opacity-100" : "opacity-0"
                           }`}
@@ -387,6 +410,13 @@ const Gallery = () => {
                 className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl transition-transform duration-200"
                 style={{ cursor: zoomLevel > 1 ? "zoom-out" : "zoom-in" }}
                 onClick={handleZoom}
+                onError={(e) => {
+                  const fallback = getFallbackGalleryUrl(e.currentTarget.src);
+                  if (fallback && !e.currentTarget.dataset.fallbackApplied) {
+                    e.currentTarget.dataset.fallbackApplied = "1";
+                    e.currentTarget.src = fallback;
+                  }
+                }}
                 onContextMenu={(e) => e.preventDefault()}
                 draggable="false"
               />
